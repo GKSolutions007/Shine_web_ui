@@ -128,7 +128,7 @@ function PaginatedAutocomplete(options) {
     function $items() { return $("#" + listId).find("li"); }
 
     function highlight(text, q) {
-        if (!q) return text;
+        if (!q) return text;        
         var esc = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         return text.replace(new RegExp('(' + esc + ')', 'gi'),
             '<mark style="background:#ddeeff;color:#185FA5;padding:0 2px;border-radius:2px;font-weight:normal;">$1</mark>');

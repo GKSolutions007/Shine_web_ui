@@ -662,6 +662,33 @@
         font-weight: 600;
         font-size: 11px;
     }
+    .stat-value {
+        font-size: 11px;
+        font-weight: 600;
+        color: #1f2d3d;
+        white-space: normal;
+        word-break: break-word;
+        margin: 0;
+        line-height: 1.3;
+    }
+
+        .stat-value:empty:before {
+            content: "--";
+            color: #c3cbd4;
+        }
+
+    .lblInvNo:hover {
+        text-decoration: underline;
+        cursor: pointer;
+    }
+
+    #tblProductInfo tbody tr:nth-child(odd) td {
+        background-color: #f2f2f2;
+    }
+
+    #tblProductInfo tbody tr:nth-child(even) td {
+        background-color: #ffffff;
+    }
 </style>
 
 <div class="modal fade" id="vendorInfoModal" tabindex="-1" data-bs-backdrop="static">
@@ -757,7 +784,7 @@
             <!-- Party Name -->
             <div class="col-12 col-md-2">
                 <span class="form-label sm-pill sm-selectpill">
-                    <input tabindex="1" autocomplete="off" class="form-control FormfilterclrField sm-searchselect" type="text" id="txtFilterParty" placeholder="" data-al-nameonly>
+                    <input tabindex="1" autocomplete="off" class="form-control FormfilterclrField sm-searchselect" type="text" id="txtFilterParty" placeholder="">
                     <label class="labelup" for="txtFilterParty"> Party Name</label>
                 </span>
                 <div class="text-danger pt-1 ps-1 clrdivs" id="divErrFParty"></div>
@@ -4457,7 +4484,7 @@ var Url = '@Session["url"].ToString()';
                     if (data.length > 0) {
                         $.each(data, function (i, items) {
                             TableProductInfo.row.add([
-                                items.HID,
+                                '<label id="lblInvoiceNo_' + i + '" class="stat-value lblInvNo" name="InvoiceNo" title="Click to View ' + items.HID + '" style="color:blue">' + items.HID + '</label>',
                                 items.Date,
                                 items.MRP,
                                 items.UomQty,
@@ -4508,7 +4535,13 @@ var Url = '@Session["url"].ToString()';
             }
 
         });
-    }
+}
+$('#tblProductInfo tbody').on('click', '.lblInvNo', function() {
+    var row = TableProductInfo.row($(this).closest('tr')).data();
+    var docidfield = $(row[0]);
+    var docid = $(docidfield[0]).text();
+        OpenTransactionDocument(1, docid)
+    });
     function LoadPartyAutolistdata() {
         $.ajax({
             url: Aurl + "purchasebill/get",
@@ -5060,7 +5093,13 @@ var Url = '@Session["url"].ToString()';
             $("#MainHeading").text(rdo1 ? "Modify Purchase Bill" : "Create Purchase Bill");
         }
         $("#txtStatus").val(stsID);
-
+        if (!rdo4) {
+            setTimeout(() => {
+                var DocDate = $("#dtpDate").val();
+                var Branch = $("#cmbBranch").val();
+                GetDocumentID(DocDate, Branch, 1);
+            }, 1000);
+        }
     }
     $('#btnTCancel').click(function (e) {
         var Did = $("#txtID").val();
@@ -5503,11 +5542,7 @@ var Url = '@Session["url"].ToString()';
 
             }
         }
-        //if (event.altKey && event.key === '1') {
-        //    var nPartyID = $("#txtVendorID").val() != "" ? $("#txtVendorID").val() : 0;
-        //    OpenOneView(nPartyID, 2, true);
-        //}
-        if (event.altKey && (event.key == 's')) {//Switch contains & startwith
+        if (event.altKey && (event.key == 's' || event.key == 'S')) {//Switch contains & startwith
             event.preventDefault();
             var fieldid = event.target.id;
             var infomessage = "Search mode changed to&ensp;" + (autolistfilterwith ? "<h4><code>Contains </code></h4>" : "<h4><code>Start with</code></h4>");
@@ -5577,13 +5612,21 @@ var Url = '@Session["url"].ToString()';
                 });
             }
         }
-        else if (event.altKey && (event.key == 'a')) {//change search field
+        else if (event.altKey && (event.key == 'a' || event.key == 'A')) {//change search field
             event.preventDefault();
             var fieldid = event.target.id;
             startwithfield = (startwithfield == "code" ? "name" : startwithfield == "search" ? "code" : "search");
             if (fieldid == "txtHProds") {
                 showInfoSnackbar("Search field changed to&ensp; <h4><code>'" + startwithfield + "'</code></h4>");
-
+                if (startwithfield == "code") {
+                    TempAL.sort(function (a, b) {
+                        return a.code.localeCompare(b.code);
+                    });
+                } else {
+                    TempAL.sort(function (a, b) {
+                        return a.name.localeCompare(b.name);
+                    });
+                }
                 //~AutoList Products
                 PaginatedAutocomplete({
                     inputId: "txtHProds",
@@ -5602,8 +5645,17 @@ var Url = '@Session["url"].ToString()';
                     }
                 });
             }
-            if (fieldid == "txtSearch") {
+            if (fieldid == "txtSearch" || fieldid == "txtFilterParty") {
                 showInfoSnackbar("Search field changed to&ensp; <h4><code>'" + startwithfield + "'</code></h4>");
+                if (startwithfield == "code") {
+                    arrVendor.sort(function (a, b) {
+                        return a.code.localeCompare(b.code);
+                    });
+                } else {
+                    arrVendor.sort(function (a, b) {
+                        return a.name.localeCompare(b.name);
+                    });
+                }
                 //~AutoList Vendor
                 PaginatedAutocomplete({
                     inputId: "txtSearch",
@@ -5616,10 +5668,6 @@ var Url = '@Session["url"].ToString()';
                         return false;
                     }
                 });
-            }
-            if (fieldid == "txtFilterParty") {
-                showInfoSnackbar("Search field changed to&ensp; <h4><code>'" + startwithfield + "'</code></h4>");
-                //~AutoList Filter Vendor
                 //~AutoList Filter Vendor
                 PaginatedAutocomplete({
                     inputId: "txtFilterParty",
@@ -5649,7 +5697,7 @@ var Url = '@Session["url"].ToString()';
             }
         }
         // autolistfilterwith = 1;
-        else if (event.altKey && (event.key == 'q')) {//Info about Autolist property
+        else if (event.altKey && (event.key == 'q' || event.key == 'Q')) {//Info about Autolist property
             var containinfo = autolistfilterwith ? "Start With" : "Contains";
             var searchcolumninfo = startwithfield;
 
@@ -5723,7 +5771,16 @@ var Url = '@Session["url"].ToString()';
             }, 1000);
         }
     });
-    function SetAutlistforFields() {
+function SetAutlistforFields() {
+    if (startwithfield == "code") {
+        arrVendor.sort(function (a, b) {
+            return a.code.localeCompare(b.code);
+        });
+    } else {
+        arrVendor.sort(function (a, b) {
+            return a.name.localeCompare(b.name);
+    });
+}
         //~AutoList Vendor
         PaginatedAutocomplete({
             inputId: "txtSearch",
@@ -5736,11 +5793,6 @@ var Url = '@Session["url"].ToString()';
                 return false;
             }
         });
-        //$("#txtVendorID").val("");
-        //$("#lblName,#lblMob1,#lblGSTIN").text(""),
-        //    $("#cmbRating").text(""),
-        //    $("#cmbCreditTerm,#cmbPaymode").val(0),
-        //    $("#txtBAdd1,#txtBAdd2,#txtBAdd3,#txtSAdd1,#txtSAdd2,#txtSAdd3,#txtPincode").val("");
         //~AutoList Filter Vendor
         PaginatedAutocomplete({
             inputId: "txtFilterParty",
@@ -5788,7 +5840,7 @@ var Url = '@Session["url"].ToString()';
                 $("#divErrBranch").html("Select Branch");
                 showErrorSnackbar("Select Branch");
             }
-            if ($("#cmbPaymode").val() == 0) {
+            if ($("#cmbPaymode").val() == 0 || $("#cmbPaymode").val() == "" || $("#cmbPaymode").val() == null) {
                 IsValid = false;
                 $("#divErrPaymode").html("Select Payment Mode");
                 showErrorSnackbar("Select Payment Mode");
@@ -6473,14 +6525,14 @@ var Url = '@Session["url"].ToString()';
                     }
                 }
             }
-            if (e.altKey && (e.key == 'a')) {
+            if (e.altKey && (e.key == 'a123')) {
                 if (el.dataset.key === 'itemName') {
                     startwithfield = (startwithfield == "code" ? "name" : startwithfield == "search" ? "code" : "search");
                     showInfoSnackbar("Search field changed to&ensp; <h4><code>'" + startwithfield + "'</code></h4>");
                     ReLoadProductAutolists();
                 }
             }
-            if (e.altKey && (e.key == 's')) {
+            if (e.altKey && (e.key == 's123')) {
                 if (el.dataset.key === 'itemName') {
                     var infomessage = "Search mode changed to&ensp;" + (autolistfilterwith ? "<h4><code>Contains </code></h4>" : "<h4><code>Start with</code></h4>");
                     autolistfilterwith = !autolistfilterwith;

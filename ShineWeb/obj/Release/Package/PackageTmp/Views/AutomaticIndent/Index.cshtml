@@ -558,7 +558,7 @@
             <!-- Party Name -->
             <div class="col-12 col-md-3">
                 <span class="form-label sm-pill sm-selectpill">
-                    <input tabindex="1" autocomplete="off" class="form-control FormfilterclrField sm-searchselect" type="text" id="txtFilterParty" placeholder="" data-al-nameonly>
+                    <input tabindex="1" autocomplete="off" class="form-control FormfilterclrField sm-searchselect" type="text" id="txtFilterParty" placeholder="">
                     <label class="labelup" for="txtFilterParty"> Party Name</label>
                 </span>
                 <div class="text-danger pt-1 ps-1 clrdivs" id="divErrFParty"></div>
@@ -1392,6 +1392,15 @@ setTimeout(function () { GetFilterData(); }, 800);
         });
     }
     function SetAutlistforFields(defvalue) {
+        if (startwithfield == "code") {
+            arrVendor.sort(function (a, b) {
+                return a.code.localeCompare(b.code);
+            });
+        } else {
+            arrVendor.sort(function (a, b) {
+                return a.name.localeCompare(b.name);
+            });
+        }
         //~AutoList Search
         PaginatedAutocomplete({
             inputId: "txtSearch",
@@ -1404,7 +1413,7 @@ setTimeout(function () { GetFilterData(); }, 800);
                 return false;
             }
         });
-        //~AutoList FilterParty
+        //~AutoList FilterParty        
         PaginatedAutocomplete({
             inputId: "txtFilterParty",
             data: arrVendor,
@@ -2269,7 +2278,7 @@ setTimeout(function () { GetFilterData(); }, 800);
     }
 
     document.addEventListener("keydown", function (event) {
-        if (event.altKey && (event.key == 's')) {//Switch contains & startwith
+        if (event.altKey && (event.key == 's' || event.key == 'S')) {//Switch contains & startwith
             event.preventDefault();
             var fieldid = event.target.id;
             var infomessage = "Search mode changed to&ensp;" + (autolistfilterwith ? "<h4><code>Contains </code></h4>" : "<h4><code>Start with</code></h4>");
@@ -2304,43 +2313,17 @@ setTimeout(function () { GetFilterData(); }, 800);
                 });
             }
         }
-        else if (event.altKey && (event.key == 'a')) {//change search field
+        else if (event.altKey && (event.key == 'a' || event.key == 'A')) {//change search field
             event.preventDefault();
             var fieldid = event.target.id;
             startwithfield = (startwithfield == "code" ? "name" : startwithfield == "search" ? "code" : "search");
-            if (fieldid == "txtSearch") {
+            if (fieldid == "txtSearch" || fieldid == "txtFilterParty") {
                 showInfoSnackbar("Search field changed to&ensp; <h4><code>'" + startwithfield + "'</code></h4>");
-
-                //~AutoList Search
-                PaginatedAutocomplete({
-                    inputId: "txtSearch",
-                    data: arrVendor,
-                    startwitfieldname: startwithfield,
-                    enablefilterstartwith: autolistfilterwith,
-                    onSelect: function (item) {
-                        $("#txtSearch").val(item.name);
-                        GetData(2, item.code);
-                        return false;
-                    }
-                });
-            }
-            if (fieldid == "txtFilterParty") {
-                showInfoSnackbar("Search field changed to&ensp; <h4><code>'" + startwithfield + "'</code></h4>");
-                //~AutoList FilterParty
-                PaginatedAutocomplete({
-                    inputId: "txtFilterParty",
-                    data: arrVendor,
-                    startwitfieldname: startwithfield,
-                    enablefilterstartwith: autolistfilterwith,
-                    onSelect: function (item) {
-                        $("#txtFilterParty").val(item.name);
-                        return false;
-                    }
-                });
-            }
+                SetAutlistforFields();                
+            }            
         }
         // autolistfilterwith = 1;
-        else if (event.altKey && (event.key == 'q')) {//Info about Autolist property
+        else if (event.altKey && (event.key == 'q' || event.key == 'Q')) {//Info about Autolist property
             var containinfo = autolistfilterwith ? "Start With" : "Contains";
             var searchcolumninfo = startwithfield;
 

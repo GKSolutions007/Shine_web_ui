@@ -766,6 +766,7 @@
     @Html.HiddenFor(model => model.TransType, new { @autocomplete = "off", @class = "form-control", @id = "txtTransType" })
     @Html.HiddenFor(model => model.FormID, new { @autocomplete = "off", @class = "form-control", @id = "txtFormID" })
     @Html.HiddenFor(model => model.StatusID, new { @autocomplete = "off", @class = "form-control", @id = "txtWCStatusID" })
+    @Html.HiddenFor(model => model.EnableBranch, new { @autocomplete = "off", @class = "form-control", @id = "txtEnableBranch" })
     <input hidden id="txtWebCollID" />
     <input hidden id="txtCustomerID" />
     <input hidden id="txtBAdd1" /><input hidden id="txtBAdd2" /><input hidden id="txtBAdd3" />
@@ -781,68 +782,309 @@
     <style>
         /* ===== Accounts module redesign (header card + buttons + modal chrome) ===== */
         .sm-header-card {
-            display: flex; align-items: center; gap: 14px; background: #ffffff;
-            border-radius: 14px; box-shadow: 0 4px 10px rgba(30,41,59,0.10);
-            padding: 12px 18px; margin: 4px 0 14px 0; position: relative; overflow: hidden;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            background: #ffffff;
+            border-radius: 14px;
+            box-shadow: 0 4px 10px rgba(30,41,59,0.10);
+            padding: 12px 18px;
+            margin: 4px 0 14px 0;
+            position: relative;
+            overflow: hidden;
         }
-            .sm-header-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--header-bg, #2563eb); }
-        .sm-header-icon { width: 40px; height: 40px; min-width: 40px; border-radius: 10px; background: #eff6ff; display: flex; align-items: center; justify-content: center; font-size: 18px; }
-        .sm-header-text #MainHeading { font-size: 18px; font-weight: 800; color: #0f172a; margin: 0; padding: 0; }
-        .sm-header-sub { font-size: 12px; color: #64748b; margin-top: 2px; }
-        #myModalfg .modal-content { border: none; border-radius: 14px; overflow: hidden; box-shadow: 0 18px 44px rgba(15,23,42,0.28); }
-        #myModalfg .modal-header { background: var(--header-bg, #2563eb); color: #ffffff; border-bottom: none; }
-            #myModalfg .modal-header .modal-title { color: #ffffff; font-weight: 700; }
-            #myModalfg .modal-header .btn-close { filter: invert(1); opacity: 0.85; }
+
+            .sm-header-card::before {
+                content: "";
+                position: absolute;
+                left: 0;
+                top: 0;
+                bottom: 0;
+                width: 5px;
+                background: var(--header-bg, #2563eb);
+            }
+
+        .sm-header-icon {
+            width: 40px;
+            height: 40px;
+            min-width: 40px;
+            border-radius: 10px;
+            background: #eff6ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .sm-header-text #MainHeading {
+            font-size: 18px;
+            font-weight: 800;
+            color: #0f172a;
+            margin: 0;
+            padding: 0;
+        }
+
+        .sm-header-sub {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 2px;
+        }
+
+        #myModalfg .modal-content {
+            border: none;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 18px 44px rgba(15,23,42,0.28);
+        }
+
+        #myModalfg .modal-header {
+            background: var(--header-bg, #2563eb);
+            color: #ffffff;
+            border-bottom: none;
+        }
+
+            #myModalfg .modal-header .modal-title {
+                color: #ffffff;
+                font-weight: 700;
+            }
+
+            #myModalfg .modal-header .btn-close {
+                filter: invert(1);
+                opacity: 0.85;
+            }
+
         .btn-clear-style, .btn-save-style, .btn-close-style, .btn-filter-style, #myModalfg .modal-footer .btn {
-            border-radius: 9px !important; font-weight: 600; padding: 7px 18px; border: none; transition: transform .12s ease, box-shadow .12s ease;
+            border-radius: 9px !important;
+            font-weight: 600;
+            padding: 7px 18px;
+            border: none;
+            transition: transform .12s ease, box-shadow .12s ease;
         }
-        .btn-clear-style { background: #e2e8f0; color: #475569; }
-            .btn-clear-style:hover { background: #cbd5e1; color: #334155; }
-        .btn-save-style { background: #16a34a; color: #ffffff; }
-            .btn-save-style:hover { background: #15803d; color: #fff; box-shadow: 0 4px 12px rgba(22,163,74,0.30); }
-        .btn-close-style { background: #64748b; color: #ffffff; }
-            .btn-close-style:hover { background: #475569; color: #fff; }
+
+        .btn-clear-style {
+            background: #e2e8f0;
+            color: #475569;
+        }
+
+            .btn-clear-style:hover {
+                background: #cbd5e1;
+                color: #334155;
+            }
+
+        .btn-save-style {
+            background: #16a34a;
+            color: #ffffff;
+        }
+
+            .btn-save-style:hover {
+                background: #15803d;
+                color: #fff;
+                box-shadow: 0 4px 12px rgba(22,163,74,0.30);
+            }
+
+        .btn-close-style {
+            background: #64748b;
+            color: #ffffff;
+        }
+
+            .btn-close-style:hover {
+                background: #475569;
+                color: #fff;
+            }
 
         /* Inline header + filters on one row */
-        .sm-inline-bar { display: flex; align-items: stretch; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-        .sm-header-inline { margin: 0; flex: 0 0 auto; min-width: 180px; }
-        .sm-inline-bar .row { margin-left: 0; margin-right: 0; }
-        @@media (max-width: 991px) { .sm-header-inline { width: 100%; } }
+        .sm-inline-bar {
+            display: flex;
+            align-items: stretch;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        .sm-header-inline {
+            margin: 0;
+            flex: 0 0 auto;
+            min-width: 180px;
+        }
+
+        .sm-inline-bar .row {
+            margin-left: 0;
+            margin-right: 0;
+        }
+
+        @@media (max-width: 991px) {
+            .sm-header-inline {
+                width: 100%;
+            }
+        }
 
         /* Pill filter fields */
         .sm-filter-row .form-control, .sm-filter-row .gdInput {
-            border-radius: 20px !important; background: #f8fafc; border: 1px solid #e2e8f0; padding-left: 30px; height: 34px;
+            border-radius: 20px !important;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding-left: 30px;
+            height: 34px;
         }
-            .sm-filter-row .form-control:focus { background: #fff; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.12); }
-        .sm-pill { position: relative; }
-        .sm-pill > .sm-pill-ico { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); font-size: 12px; color: #94a3b8; pointer-events: none; z-index: 2; }
-        .sm-pill .labelup { left: 1.6em; }
+
+            .sm-filter-row .form-control:focus {
+                background: #fff;
+                border-color: #2563eb;
+                box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+            }
+
+        .sm-pill {
+            position: relative;
+        }
+
+            .sm-pill > .sm-pill-ico {
+                position: absolute;
+                left: 11px;
+                top: 50%;
+                transform: translateY(-50%);
+                font-size: 12px;
+                color: #94a3b8;
+                pointer-events: none;
+                z-index: 2;
+            }
+
+            .sm-pill .labelup {
+                left: 1.6em;
+            }
 
         /* Search-select pill: dropdown caret on the right */
-        .sm-selectpill .sm-pill-caret { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 11px; color: #94a3b8; pointer-events: none; z-index: 2; }
-        .sm-searchselect { padding-right: 28px !important; cursor: pointer; }
+        .sm-selectpill .sm-pill-caret {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 11px;
+            color: #94a3b8;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .sm-searchselect {
+            padding-right: 28px !important;
+            cursor: pointer;
+        }
 
         /* On/Off status toggle */
-        .sm-toggle { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
-        .sm-toggle input { display: none; }
-        .sm-toggle .sm-switch { width: 36px; height: 20px; border-radius: 12px; background: #cbd5e1; position: relative; transition: background .15s ease; flex: 0 0 auto; }
-        .sm-toggle .sm-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s ease; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
-        .sm-toggle input:checked + .sm-switch { background: #2563eb; }
-        .sm-toggle input:checked + .sm-switch::after { left: 18px; }
-        .sm-toggle .sm-toggle-label { font-size: 13px; color: #475569; white-space: nowrap; }
-        .sm-filter-row #btnFilter.btn-filter-style { border-radius: 20px !important; padding: 7px 20px; }
+        .sm-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+            .sm-toggle input {
+                display: none;
+            }
+
+            .sm-toggle .sm-switch {
+                width: 36px;
+                height: 20px;
+                border-radius: 12px;
+                background: #cbd5e1;
+                position: relative;
+                transition: background .15s ease;
+                flex: 0 0 auto;
+            }
+
+                .sm-toggle .sm-switch::after {
+                    content: "";
+                    position: absolute;
+                    top: 2px;
+                    left: 2px;
+                    width: 16px;
+                    height: 16px;
+                    border-radius: 50%;
+                    background: #fff;
+                    transition: left .15s ease;
+                    box-shadow: 0 1px 2px rgba(0,0,0,.2);
+                }
+
+            .sm-toggle input:checked + .sm-switch {
+                background: #2563eb;
+            }
+
+                .sm-toggle input:checked + .sm-switch::after {
+                    left: 18px;
+                }
+
+            .sm-toggle .sm-toggle-label {
+                font-size: 13px;
+                color: #475569;
+                white-space: nowrap;
+            }
+
+        .sm-filter-row #btnFilter.btn-filter-style {
+            border-radius: 20px !important;
+            padding: 7px 20px;
+        }
 
         /* Single date-range field + popover */
-        .sm-daterange { position: relative; }
-        .sm-daterange-pop { display: none; position: absolute; z-index: 1200; top: calc(100% + 4px); left: 0; width: 300px; background: #fff; border: 1px solid #d7dee8; border-radius: 12px; box-shadow: 0 18px 44px rgba(15,23,42,0.18); padding: 12px; }
-        .sm-daterange-pop.open { display: block; }
-        .sm-dr-presets { display: flex; gap: 8px; margin-bottom: 10px; }
-        .sm-dr-chip { border: 1px solid #bfdbfe; background: #eff6ff; color: #2563eb; border-radius: 20px; font-size: 11px; font-weight: 600; padding: 4px 12px; cursor: pointer; }
-            .sm-dr-chip:hover { background: #dbeafe; }
-        .sm-dr-period { margin-bottom: 12px; }
-        .sm-dr-fields { display: flex; gap: 10px; }
-            .sm-dr-fields .form-label { flex: 1; }
-        .sm-dr-actions { text-align: right; margin-top: 10px; }
+        .sm-daterange {
+            position: relative;
+        }
+
+        .sm-daterange-pop {
+            display: none;
+            position: absolute;
+            z-index: 1200;
+            top: calc(100% + 4px);
+            left: 0;
+            width: 300px;
+            background: #fff;
+            border: 1px solid #d7dee8;
+            border-radius: 12px;
+            box-shadow: 0 18px 44px rgba(15,23,42,0.18);
+            padding: 12px;
+        }
+
+            .sm-daterange-pop.open {
+                display: block;
+            }
+
+        .sm-dr-presets {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .sm-dr-chip {
+            border: 1px solid #bfdbfe;
+            background: #eff6ff;
+            color: #2563eb;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 12px;
+            cursor: pointer;
+        }
+
+            .sm-dr-chip:hover {
+                background: #dbeafe;
+            }
+
+        .sm-dr-period {
+            margin-bottom: 12px;
+        }
+
+        .sm-dr-fields {
+            display: flex;
+            gap: 10px;
+        }
+
+            .sm-dr-fields .form-label {
+                flex: 1;
+            }
+
+        .sm-dr-actions {
+            text-align: right;
+            margin-top: 10px;
+        }
     </style>
 
     <div class="toastBox"></div>
@@ -879,54 +1121,33 @@
             <!-- Party Name -->
             <div class="col-12 col-md-3 col-lg-3">
                 <span class="form-label sm-pill sm-selectpill">
-                    <input tabindex="1" autocomplete="off" class="form-control FormfilterclrField sm-searchselect" type="text" id="txtFilterParty" placeholder="" data-al-nameonly>
+                    <input tabindex="1" autocomplete="off" class="form-control FormfilterclrField sm-searchselect" type="text" id="txtFilterParty" placeholder="">
                     <label class="labelup" for="txtFilterParty"> Party Name</label>
                 </span>
                 <div class="text-danger pt-1 ps-1 clrdivs" id="divErrFParty"></div>
             </div>
-            <!-- Date Range (single field -> popover with Period + From/To) -->
-            <div class="col-12 col-md-3 col-lg-2">
-                <div class="sm-daterange">
-                    <span class="form-label sm-pill">
-                        <i class="fas fa-calendar-days sm-pill-ico"></i>
-                        <input type="text" readonly class="form-control FormfilterclrField" id="txtDateRangeDisplay" placeholder="Select date range" style="cursor:pointer;" aria-haspopup="dialog" aria-controls="dvDateRangePop">
-                        <label class="labelup" for="txtDateRangeDisplay">Date Range</label>
-                    </span>
-                    <div class="sm-daterange-pop" id="dvDateRangePop" role="dialog" aria-label="Select date range">
-                        <div class="sm-dr-presets">
-                            <button type="button" class="sm-dr-chip" data-range="today">Today</button>
-                            <button type="button" class="sm-dr-chip" data-range="month">This Month</button>
-                        </div>
-                        <div class="sm-dr-period">
-                            <select class="gdInput w-100" id="cmbFilterDatetype" aria-label="Period" onchange="SetFilterDate(); SyncDateRangeDisplay();"></select>
-                        </div>
-                        <div class="sm-dr-fields">
-                            <span class="form-label">
-                                <input class="form-control FormfilterclrField" type="date" id="dtpFFrom" placeholder="" oninput="if (this.value > this.max) { this.value = this.max; } SyncDateRangeDisplay();">
-                                <label class="labelup" for="dtpFFrom">From</label>
-                            </span>
-                            <span class="form-label">
-                                <input class="form-control FormfilterclrField" type="date" id="dtpFTo" placeholder="" oninput="if (this.value > this.max) { this.value = this.max; } SyncDateRangeDisplay();">
-                                <label class="labelup" for="dtpFTo">To</label>
-                            </span>
-                        </div>
-                        <div class="sm-dr-actions">
-                            <button type="button" class="btn btn-sm btn-filter-style" id="btnDateRangeDone">Done</button>
-                        </div>
-                        <div class="text-danger pt-1 ps-1 clrdivs" id="divErrFFrom"></div>
-                        <div class="text-danger pt-1 ps-1 clrdivs" id="divErrFTo"></div>
-                    </div>
-                </div>
+            <!-- Period / From / To: become the Date Range pill -->
+            <div class="col-auto">
+                <select class="gdInput" id="cmbFilterDatetype" aria-label="Period" onchange="SetFilterDate();"></select>
             </div>
-            <!-- All Status -->
-            <div class="col-12 col-md-2 col-lg-1">
-                <div class="mb-2">
-                    <label class="sm-toggle">
-                        <input tabindex="1" class="FormfilterclrField" type="checkbox" id="chkShowAll">
-                        <span class="sm-switch" aria-hidden="true"></span>
-                        <span class="sm-toggle-label">All Status</span>
-                    </label>
-                </div>
+            <div class="col-auto">
+                <span class="form-label">
+                    <input tabindex="1" class="form-control FormfilterclrField" type="date" id="dtpFFrom">
+                    <label class="labelup" for="dtpFFrom">From</label>
+                </span>
+                <div id="divErrFFrom" class="clrdivs text-danger pt-1 ps-1"></div>
+            </div>
+            <div class="col-auto">
+                <span class="form-label">
+                    <input tabindex="1" class="form-control FormfilterclrField" type="date" id="dtpFTo">
+                    <label class="labelup" for="dtpFTo">To</label>
+                </span>
+                <div id="divErrFTo" class="clrdivs text-danger pt-1 ps-1"></div>
+            </div>
+            <!-- All Status: becomes a toggle -->
+            <div class="col-auto d-flex align-items-center mb-2">
+                <input tabindex="1" class="FormfilterclrField" type="checkbox" id="chkShowAll">
+                <label for="chkShowAll">All Status</label>
             </div>
             <!-- Filter -->
             <div class="col-12 col-md-2 col-lg-1">
@@ -1831,6 +2052,9 @@ var grid, CollectionPayment;
 Shortcutkeysformname = 'CollectionPayment';
 var RememberBSM = '@Session["RBSCollection"]';
 var RemBeatID = 0, RemSalesmanID = 0;
+if ($("#txtEnableBranch").val() == 1) {
+    $("#cmbBranch,#cmbFilterBranch").prop("disabled", true);
+}
     GetColumnSettingsData(2, 27, 1,true);
     setDate("dtpDate", 0);
     setDate("dtpFFrom", 0);
@@ -4322,6 +4546,9 @@ var RemBeatID = 0, RemSalesmanID = 0;
                         ApplyPaymodeVisibilityRules(selval);
                     }, 1000)
                 });
+                if ($("#txtEnableBranch").val() == 1) {
+                    $("#cmbBranch,#cmbFilterBranch").prop("disabled", true);
+                }
             }
         });
     }
@@ -5366,6 +5593,9 @@ var RemBeatID = 0, RemSalesmanID = 0;
         $("#txtClosingBalance,#txtTotAdjustmentAmount,#txtRemainingAmount,#txtAdjustedAmount,#txtBalance,#txtTotDiscountAmount").prop("disabled", true);
         $("#MainHeading").text($("#txtFormName").val());
         $("#txtSearch").focus();
+        if ($("#txtEnableBranch").val() == 1) {
+            $("#cmbBranch,#cmbFilterBranch").prop("disabled", true);
+        }
         if (RememberBSM == "1" && nDocPrefix == 19) {
             var tbid = RemBeatID;
             var tsmid = RemSalesmanID;
@@ -5393,8 +5623,17 @@ var RemBeatID = 0, RemSalesmanID = 0;
 
     // Binds the party autolist on both the entry field (txtSearch) and the list filter
     // (txtFilterParty) with the current search settings, same as Purchase Order.
-    // Call it whenever arrVendor or the search mode/field changes so both stay in sync.
+// Call it whenever arrVendor or the search mode/field changes so both stay in sync.
     function SetAutlistforFields() {
+        if (startwithfield == "code") {
+            arrVendor.sort(function (a, b) {
+                return a.code.localeCompare(b.code);
+            });
+        } else {
+            arrVendor.sort(function (a, b) {
+                return a.name.localeCompare(b.name);
+            });
+        }
         //~AutoList Party
         PaginatedAutocomplete({
             inputId: "txtSearch",
@@ -5543,6 +5782,11 @@ var RemBeatID = 0, RemSalesmanID = 0;
                 showErrorSnackbar("Ref No should not be empty");
                 $("#txtRefNo").focus();
             }
+        }
+        var ChkFormation = IFSCValidation($("#txtIFSC"), '#divErrIFSC');
+        if (!ChkFormation) {
+            IsValid = false;
+            //showErrorSnackbar("Invalid FSSAI Format");
         }
         if ($("#cmbPaymode").val() == 0 || $("#cmbPaymode").val() == "" || $("#cmbPaymode").val() == null) {
             IsValid = false;
@@ -6039,7 +6283,7 @@ var RemBeatID = 0, RemSalesmanID = 0;
             }
 
         }
-        else if (event.altKey && (event.key == 's')) {//Switch contains & startwith
+        else if (event.altKey && (event.key == 's' || event.key == 'S')) {//Switch contains & startwith
             event.preventDefault();
             var fieldid = event.target.id;
             var infomessage = "Search mode changed to&ensp;" + (autolistfilterwith ? "<h4><code>Contains </code></h4>" : "<h4><code>Start with</code></h4>");
@@ -6048,49 +6292,21 @@ var RemBeatID = 0, RemSalesmanID = 0;
                 showInfoSnackbar(infomessage);
                 //~AutoList Party + Filter Party (same as Purchase Order)
                 SetAutlistforFields();
-            }
-            //if (fieldid == "txtSearch") {
-            //    showInfoSnackbar(infomessage);
-            //    //~AutoList Party
-            //    PaginatedAutocomplete({
-            //        inputId: "txtSearch",
-            //        data: arrVendor,
-            //        startwitfieldname: startwithfield,
-            //        enablefilterstartwith: autolistfilterwith,
-            //        onSelect: function (item) {
-            //            $("#txtSearch").val(item.name);
-            //            GetData(2, item.code);
-            //            return false;
-            //        }
-            //    });
-            //}
+            }            
         }
-        else if (event.altKey && (event.key == 'a')) {//change search field
+        else if (event.altKey && (event.key == 'a' || event.key == 'A')) {//change search field
             event.preventDefault();
             var fieldid = event.target.id;
             startwithfield = (startwithfield == "code" ? "name" : startwithfield == "search" ? "code" : "search");
             if (fieldid == "txtSearch" || fieldid == "txtFilterParty") {
                 showInfoSnackbar("Search field changed to&ensp; <h4><code>'" + startwithfield + "'</code></h4>");
                 //~AutoList Party + Filter Party (same as Purchase Order)
+                
                 SetAutlistforFields();
             }
-            //if (fieldid == "txtSearch") {
-            //    showInfoSnackbar("Search field changed to&ensp; <h4><code>'" + startwithfield + "'</code></h4>");
-            //    PaginatedAutocomplete({
-            //        inputId: "txtSearch",
-            //        data: arrVendor,
-            //        startwitfieldname: startwithfield,
-            //        enablefilterstartwith: autolistfilterwith,
-            //        onSelect: function (item) {
-            //            $("#txtSearch").val(item.name);
-            //            GetData(2, item.code);
-            //            return false;
-            //        }
-            //    });
-            //}
         }
         // autolistfilterwith = 1;
-        else if (event.altKey && (event.key == 'q')) {//Info about Autolist property
+        else if (event.altKey && (event.key == 'q' || event.key == 'Q')) {//Info about Autolist property
             var containinfo = autolistfilterwith ? "Start With" : "Contains";
             var searchcolumninfo = startwithfield;
 
