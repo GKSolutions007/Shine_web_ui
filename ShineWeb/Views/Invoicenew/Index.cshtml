@@ -10,6 +10,7 @@
 <link href="~/datatable/1.13.6/dataTables.bootstrap5.min.css" rel="stylesheet" />
 <link href="~/GKBS_Grid/css/gridui.css" rel="stylesheet" />
 <script src="~/Scripts/jquery-1.11.1.min.js"></script>
+
 <script src="~/Scripts/5.3.8/bootstrap.min.js"></script>
 <script src="~/Scripts/jquery-3.7.1.js"></script>
 <script src="~/Scripts/jquery-ui.js"></script>
@@ -2561,6 +2562,8 @@
 var EnableALStartWith = '@Session["ALSearchstartwith"]' == "1";
 var autolistfilterwith = EnableALStartWith;
 var startwithfield = itemorderby == "1" ? "code" : itemorderby == "2" ? "name" : "search";
+var GridALFilterwith = '@Session["GridALSearchstartwith"]' == "1";// true - start with, false - contains
+var GridALField = '@Session["GridItemOrderby"]' == "1" ? "code" : itemorderby == "2" ? "name" : "search";//Code , Name or search(code and name combained)
  @*var DefBranch = '@Session["DefaultBranch"]';*@
  var ConfigRoundtype = '@Session["RoundoffType"]';
  var ConfigRoundvalue = '@Session["RoundoffValue"]';
@@ -5310,6 +5313,16 @@ if ($("#txtReurnPricePerm").val() == 0) {
                     }
                     TempAL.push(al);
                 });
+                GridALField = (GridALField == "code" ? "name" : GridALField == "search" ? "code" : "search");
+                if (GridALField == "code") {
+                    TempAL.sort(function (a, b) {
+                        return a.code.localeCompare(b.code);
+                    });
+                } else {
+                    TempAL.sort(function (a, b) {
+                        return a.name.localeCompare(b.name);
+    });
+}
             }
         });
     }
@@ -8444,36 +8457,16 @@ if ($("#txtReurnPricePerm").val() == 0) {
             event.preventDefault();            
             var fieldid = event.target.id;
             var fieldname = event.target.name;
-            var infomessage = "Search mode changed to&ensp;" + (autolistfilterwith ? "<h4><code>Contains </code></h4>" : "<h4><code>Start with</code></h4>");
-            autolistfilterwith = !autolistfilterwith;
-            if (fieldname == "ProdName") {
-                showInfoSnackbar(infomessage);
-                const ProdALInputs = document.querySelectorAll('#tblProductData tbody input[name=ProdName]');
-                ProdALInputs.forEach((input) => {
-                    var FID = input.id;
-                    PaginatedAutocomplete({
-                        inputId: FID,
-                        data: TempAL,
-                        startwitfieldname: startwithfield,
-                        enablefilterstartwith: autolistfilterwith,
-                        onSelect: function (item) {
-                            $("#" + FID).val(item.code);
-                            $("#clrdivs").html("");
-                            var CustID = $("#txtCustomerID").val() != "" ? $("#txtCustomerID").val() : 0;
-                            setTimeout(() => {
-                                GetData(4, item.code, CustID, null, $("#cmbPriceType").val());
-                            }, 0)
-                            return false;
-                        }
-                    });
-                });
-            }
-            if (/^itemName\[\d+\]$/.test(fieldname))            
-            {
+            var infomessage = "";// "Search mode changed to&ensp;" + (autolistfilterwith ? "<h4><code>Contains </code></h4>" : "<h4><code>Start with</code></h4>");            
+            if (/^itemName\[\d+\]$/.test(fieldname)) {
+                infomessage = "Search mode changed to&ensp;" + (GridALFilterwith ? "<h4><code>Contains </code></h4>" : "<h4><code>Start with</code></h4>");
+                GridALFilterwith = !GridALFilterwith;
                 showInfoSnackbar(infomessage);
                 ReLoadProductAutolists();
             }
             if (fieldid == "txtSearch") {
+                infomessage = "Search mode changed to&ensp;" + (autolistfilterwith ? "<h4><code>Contains </code></h4>" : "<h4><code>Start with</code></h4>");
+                autolistfilterwith = !autolistfilterwith;
                 showInfoSnackbar(infomessage);
                 //~AutoList Customer
                 PaginatedAutocomplete({
@@ -8493,6 +8486,8 @@ if ($("#txtReurnPricePerm").val() == 0) {
                 });
             }
             if (fieldid == "txtReason") {
+                infomessage = "Search mode changed to&ensp;" + (autolistfilterwith ? "<h4><code>Contains </code></h4>" : "<h4><code>Start with</code></h4>");
+                autolistfilterwith = !autolistfilterwith;
                 showInfoSnackbar(infomessage);
                 //~AutoList Filter Reason
                 PaginatedAutocomplete({
@@ -8508,6 +8503,8 @@ if ($("#txtReurnPricePerm").val() == 0) {
                 });
             }
             if (fieldid == "txtFilterParty") {
+                infomessage = "Search mode changed to&ensp;" + (autolistfilterwith ? "<h4><code>Contains </code></h4>" : "<h4><code>Start with</code></h4>");
+                autolistfilterwith = !autolistfilterwith;
                 showInfoSnackbar(infomessage);
                 //~AutoList Filter Customer
                 PaginatedAutocomplete({
@@ -8526,33 +8523,10 @@ if ($("#txtReurnPricePerm").val() == 0) {
             event.preventDefault();
             var fieldid = event.target.id;
             var fieldname = event.target.name;
-            //showSuccessSnackbar("Alt + A from common keydown method, Field : " + startwithfield);
-            if (fieldname == "ProdName") {
-                startwithfield = (startwithfield == "code" ? "name" : startwithfield == "search" ? "code" : "search");
-                showInfoSnackbar("Search field changed to&ensp; <h4><code>'" + startwithfield + "'</code></h4>");
-                const ProdALInputs = document.querySelectorAll('#tblProductData tbody input[name=ProdName]');
-                ProdALInputs.forEach((input) => {
-                    var FID = input.id;
-                    PaginatedAutocomplete({
-                        inputId: FID,
-                        data: TempAL,
-                        startwitfieldname: startwithfield,
-                        enablefilterstartwith: autolistfilterwith,
-                        onSelect: function (item) {
-                            $("#" + FID).val(item.code);
-                            $("#clrdivs").html("");
-                            var CustID = $("#txtCustomerID").val() != "" ? $("#txtCustomerID").val() : 0;
-                            setTimeout(() => {
-                                GetData(4, item.code, CustID, null, $("#cmbPriceType").val());
-                            }, 0)
-                            return false;
-                        }
-                    });
-                });
-            }
+            //showSuccessSnackbar("Alt + A from common keydown method, Field : " + startwithfield);            
             if (/^itemName\[\d+\]$/.test(fieldname)) {
-                startwithfield = (startwithfield == "code" ? "name" : startwithfield == "search" ? "code" : "search");
-                if (startwithfield == "code") {
+                GridALField = (GridALField == "code" ? "name" : GridALField == "search" ? "code" : "search");
+                if (GridALField == "code") {
                     TempAL.sort(function (a, b) {
                         return a.code.localeCompare(b.code);
                     });
@@ -8561,8 +8535,8 @@ if ($("#txtReurnPricePerm").val() == 0) {
                         return a.name.localeCompare(b.name);
                     });
                 }
-                //showSuccessSnackbar("Alt + A from grid keydown method, Field : " + startwithfield);
-                showInfoSnackbar("Search field changed to&ensp; <h4><code>'" + startwithfield + "'</code></h4>");
+            //showSuccessSnackbar("Alt + A from grid keydown method, Field : " + startwithfield);
+                showInfoSnackbar("Search field changed to&ensp; <h4><code>'" + GridALField + "'</code></h4>");
                 ReLoadProductAutolists();
             }
             if (fieldid == "txtSearch") {
@@ -8636,9 +8610,22 @@ if ($("#txtReurnPricePerm").val() == 0) {
         }
         // autolistfilterwith = 1;
         else if (event.altKey && (event.key == 'q' || event.key == 'Q')) {//Info about Autolist property
-            var containinfo = autolistfilterwith ? "Start With" : "Contains";
-            var searchcolumninfo = startwithfield;
+            // var containinfo = autolistfilterwith ? "Start With" : "Contains";
+            // var searchcolumninfo = startwithfield;
+            event.preventDefault();
+            var fieldid = event.target.id;
+            var fieldname = event.target.name;
 
+            var containinfo = true;// autolistfilterwith ? "Start With" : "Contains";
+            var searchcolumninfo = "";// startwithfield;
+            if (/^itemName\[\d+\]$/.test(fieldname)) {
+                containinfo = GridALFilterwith ? "Start With" : "Contains";
+                searchcolumninfo = GridALField;
+            }
+            else {
+                containinfo = autolistfilterwith ? "Start With" : "Contains";
+    searchcolumninfo = startwithfield;
+}
             var alinfo = `
 <div class="p-3" style="min-width:360px;">
     <!-- Search Mode -->
@@ -9404,7 +9391,9 @@ const uomsOf = r => r._uoms || (itemOf(r.productID) || {}).uomlist || uomlist;  
             g.rows.forEach((r, i) => {
                 const id = 'itemName_' + i; if (!byId(id)) return;                  // column hidden -> nothing to bind
                 acInst.push(PaginatedAutocomplete({
-                    inputId: id, data: TempAL, startwitfieldname: startwithfield, enablefilterstartwith: autolistfilterwith,//AC.startsWith,
+                    inputId: id, data: TempAL,
+                    startwitfieldname: GridALField, enablefilterstartwith: GridALFilterwith,
+                    //startwitfieldname: startwithfield, enablefilterstartwith: autolistfilterwith,//AC.startsWith,
                     onSelect: item => {
                         $('#' + id).val(item.name);                                   // show the NAME (library puts the code by default)
                         var CustID = $("#txtCustomerID").val() != "" ? $("#txtCustomerID").val() : 0;
