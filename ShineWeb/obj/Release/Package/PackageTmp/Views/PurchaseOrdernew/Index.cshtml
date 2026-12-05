@@ -486,7 +486,7 @@
             <!-- Party Name -->
             <div class="col-12 col-md-2">
                 <span class="form-label sm-pill sm-selectpill">
-                    <input tabindex="1" autocomplete="off" class="form-control FormfilterclrField sm-searchselect" type="text" id="txtFilterParty" placeholder="" data-al-nameonly>
+                    <input tabindex="1" autocomplete="off" class="form-control FormfilterclrField sm-searchselect" type="text" id="txtFilterParty" placeholder="">
                     <label class="labelup" for="txtFilterParty"> Party Name</label>
                 </span>
                 <div id="divErrFParty" class="clrdivs text-danger pt-1 ps-1"></div>
@@ -1069,6 +1069,117 @@
             </div>
         </div>
     </div>
+    <!-- =============================================
+         BATCH MODAL (floating panel)
+    ============================================= -->
+    <style>
+        .modalBatch {
+            position: fixed !important;
+        }
+
+        .modal-close-btn {
+            position: absolute;
+            top: -5px;
+            right: 0;
+            background: #fff;
+            border: 1px solid #ccc;
+            border-radius: 50%;
+            width: 28px;
+            height: 28px;
+            font-size: 16px;
+            cursor: pointer;
+            z-index: 11000;
+        }
+
+        #tblCustomerStockReq tbody {
+            min-height: 100px;
+        }
+
+        .dt-scroll-body {
+            min-height: 80px !important;
+        }
+        .modalBatch {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            top: 65%;
+            right: 0;
+            bottom: 0;
+            overflow: auto;
+        }
+
+        @@media (min-width: 1000px) {
+            .modalBatch {
+                width: 50%;
+            }
+        }
+
+        @@media (min-width: 801px) and (max-width: 999px) {
+            .modalBatch {
+                width: 60%;
+            }
+        }
+
+        @@media (max-width: 800px) {
+            .modalBatch {
+                width: 80%;
+            }
+        }
+
+        .modalBatch-content {
+            background: #fff;
+            padding: 8px;
+            border: 1px solid #888;
+            overflow: auto;
+        }
+
+        @@media (min-width: 600px) {
+            .modalBatch-content {
+                margin: auto;
+                width: 95%;
+            }
+        }
+
+        @@media (max-width: 599px) {
+            .modalBatch-content {
+                margin: 10% auto;
+                width: 95%;
+            }
+        }
+
+        .modalBatch {
+            position: fixed !important;
+        }
+    </style>
+    <div class="modalBatch" id="myModalCSR">
+        <button id="btnCSRBatchClose" type="button" class="modal-close-btn">&times;</button>
+        <div class="modalBatch-content">
+            <div class="modal-body">
+                <table class="table table-bordered row-border order-column" id="tblCustomerStockReq" style="width:100%">
+                    <thead>
+                        <tr>
+                            <td colspan="12">
+                                <label hidden id="lblBatchProdID"></label>
+                                <label hidden id="lblBatchRowID"></label>
+                                <label style="font-weight:500;" id="lblBatchItemName">Selected item name</label>
+                                <input type="hidden" id="txtItemRowIndex" />
+                            </td>
+                        </tr>
+                        <tr>
+                            <th class="trclrforcolheader" style="min-width:0px;">ID</th>
+                            <th class="trclrforcolheader" style="min-width:0px;">hdReqDate</th>
+                            <th class="trclrforcolheader" style="min-width:20px;">Request Date</th>
+                            <th class="trclrforcolheader" style="min-width:40px;">Customer Name</th>
+                            <th class="trclrforcolheader" style="min-width:40px;">Mobile No</th>
+                            <th class="trclrforcolheader" style="min-width:40px;">Price</th>
+                            <th class="trclrforcolheader" style="min-width:30px;">Qty</th>
+                            <th class="trclrforcolheader" style="min-width:30px;">User</th>
+                        </tr>
+                    </thead>
+                </table>
+            </div>
+        </div>
+    </div>
 </body>
 
 <script>
@@ -1344,11 +1455,29 @@
             this.api().columns.adjust();
         }
     });
+    var TableCustomerStockReq = $('#tblCustomerStockReq').DataTable({
+        "bFilter": false,
+        "bSearchable": false,
+        "bInfo": false,
+        "bPaginate": false,
+        "ordering": false,
+        "scroller": true,
+        scrollY: "180px",
+        scrollX: true,
+        scrollCollapse: true,
+        autoWidth: false,
+        "columnDefs": [{ "targets": [0, 1], "visible": false, searchable: false, }],
+        drawCallback: function () {              // ✅ ADD THIS
+            this.api().columns.adjust();
+        }
+    });
+    
     document.getElementById('myModalfg')
         .addEventListener('shown.bs.modal', function () {
             if (TableBatch) TableBatch.columns.adjust().draw();
 
         });
+   
     var ProductTable = $('#tblProductData').DataTable({
         paging: false,
         searching: false,
@@ -1390,7 +1519,23 @@ var EnableALStartWith = '@Session["ALSearchstartwith"]' == "1";
     $('#btnBatchInfoClose').click(function (e) {
         modal.hide();
     });
-
+var ModalState = false;
+    
+    var modalCSR = {
+        show: function () {
+            document.getElementById('myModalCSR').style.display = 'block';
+            ModalState = true;
+        },
+        hide: function () {
+            document.getElementById('myModalCSR').style.display = 'none';
+            ModalState = false;
+    }
+};
+$(document).on('click', '#btnCSRBatchClose', function(e) {
+    e.stopPropagation();
+    document.getElementById('myModalCSR').style.display = 'none';
+    ModalState = false;
+});
     setDate("dtpDate", 0);
     GetPrintProfile(PrintTransID);
     GetData(1);
@@ -1765,7 +1910,17 @@ var EnableALStartWith = '@Session["ALSearchstartwith"]' == "1";
         return dTaxAmt;
     }
 
-    function SetAutlistforFields() {
+function SetAutlistforFields() {
+    if (startwithfield == "code") {
+        arrVendor.sort(function (a, b) {
+            return a.code.localeCompare(b.code);
+        });
+    } else {
+        arrVendor.sort(function (a, b) {
+            return a.name.localeCompare(b.name);
+        });
+    }
+
         PaginatedAutocomplete({
             inputId: "txtSearch",
             data: arrVendor,
@@ -1781,8 +1936,7 @@ var EnableALStartWith = '@Session["ALSearchstartwith"]' == "1";
             data: arrVendor,
             startwitfieldname: startwithfield,
             enablefilterstartwith: autolistfilterwith,
-            onSelect: function (item) {
-                console.log("Auto List ", item);
+            onSelect: function (item) {                
                 $("#txtFilterParty").val(item.name);
             }
         });
@@ -1881,6 +2035,89 @@ var EnableALStartWith = '@Session["ALSearchstartwith"]' == "1";
             });
         }
     });
+    function LoadCSR(nItemID) {
+        $.ajax({
+            url: Aurl + "purchaseorder/csr",
+            type: 'get',
+            contentType: 'json',
+            data: {
+                ProductID: nItemID
+            },
+            xhrFields: {
+                withCredentials: true
+            },
+            success: function(data) {
+                console.log("CSR Data", data, data.length);
+                modalCSR.hide();
+                TableCustomerStockReq.draw().clear(); TableCustomerStockReq.draw().clear();
+                if (data.Table1.length > 0) {
+                    modalCSR.show();                    
+                    var CSRQty = data.Table;
+                    var CSRData = data.Table1;
+                    $("#lblBatchItemName").text(CSRQty[0].Name + " - Total Qty : " + CSRQty[0].CSRQty);
+                    TableCustomerStockReq = $('#tblCustomerStockReq').DataTable({
+                        destroy: true,
+                        data: CSRData,
+                        paging: false, info: false, ordering: false, searching: false,
+                        scrollY: "100px",
+                        scrollX: false,
+                        scrollCollapse: false,
+                        autoWidth: false,
+                        columns: [
+                            //ID	ExpectedDate	RequestDate	CustomerName	MobileNo	Price	Qty	UOM	UserName	CreateDate
+                            { data: "ID", visible: false, width: "0%", className: "dt-body-left" },
+                            { data: "ExpectedDate", visible: false, width: "0%", className: "dt-body-left" },
+                            { data: "RequestDate", width: "12%", className: "dt-body-left" },
+                            { data: "CustomerName", width: "35%", className: "dt-body-left" },
+                            { data: "MobileNo", width: "13%", className: "dt-body-left" },
+                            { data: "Price", width: "10%", className: "dt-body-right" },
+                            { data: "Qty", width: "15%", className: "dt-body-right" },
+                            //{ data: "UOM", width: "10%", className: "dt-body-left" },
+                            //{ data: "UserName", width: "10%", className: "dt-body-left" },
+                            {
+                                width: "15%",
+                                className: "dt-body-left",
+                                mRender: function(data, type, value, meta) {
+                                    var rowIndex = meta.row + 1;
+                                    var sNarration = value.Narration || '';
+                                    return '<label title="' + value.CreateDate + '">' + value.UserName +'</label>';
+    }
+}
+                            //{ data: "CreateDate", width: "15%", className: "dt-body-left" },
+                        ],
+                        drawCallback: function (settings) {
+                            var api = this.api();
+                            var rows = api.rows({ page: 'current' }).nodes();
+                            console.log("drawCallback trigger");
+                            // Clear old styles
+                            $(rows).find('td').css('color', '');
+                            // Highlight first row
+                            $(rows).eq(0).css('color', 'black');
+                            // Apply background color based on DocPrefix
+                            api.rows({ page: 'current' }).every(function () {
+                                var rowData = this.data();
+                                var rowNode = this.node();
+                                //rowData.ExpectedDate = '2026-12-03';
+                                if (rowData.ExpectedDate && new Date(rowData.ExpectedDate) < new Date()) {
+                                    // $(rowNode).find('td').css({
+                                    //     'color': 'orangered'
+                                    // });
+                                    $(rowNode).find('td').css({
+                                        'color': '#DC2626',
+                                        'background-color': '#FEE2E2',
+                                        'font-weight':600
+                                    });
+                                }
+                            });
+                        }
+                    });
+                    TableCustomerStockReq = $('#tblCustomerStockReq').DataTable();
+                   
+                    TableCustomerStockReq.columns.adjust().draw();
+                }
+            }
+        });
+    }
     var ProdGridChange = false;
     $('#tblProductData tbody').on('focusin', 'td>.txtsettag', function (e) {
         // .clsdgvTag
@@ -2878,14 +3115,14 @@ $("#openproduct").click(function (e) {
                     }
                 }
             }
-            if (e.altKey && (e.key == 'a')) {
+            if (e.altKey && (e.key == 'a123')) {
                 if (el.dataset.key === 'itemName') {
                     startwithfield = (startwithfield == "code" ? "name" : startwithfield == "search" ? "code" : "search");
                     showInfoSnackbar("Search field changed to&ensp; <h4><code>'" + startwithfield + "'</code></h4>");
                     ReLoadProductAutolists();
                 }
             }
-            if (e.altKey && (e.key == 's')) {
+            if (e.altKey && (e.key == 's123')) {
                 if (el.dataset.key === 'itemName') {
                     var infomessage = "Search mode changed to&ensp;" + (autolistfilterwith ? "<h4><code>Contains </code></h4>" : "<h4><code>Start with</code></h4>");
                     autolistfilterwith = !autolistfilterwith;
@@ -3031,14 +3268,28 @@ $("#openproduct").click(function (e) {
             const k = s.key, ch = () => this.changed(r, k);
             if (s.type === 'number') {
                 el.step = 'any'; if (s.readonly) el.readOnly = true;
-                el.onfocus = () => { el.value = f(r[k], 4); el.select() };                         // focus: 4 decimals
+                el.onfocus = () => {
+                    el.value = f(r[k], 4);
+                    el.select();
+                    if (s.key == "qty") {                        
+                        var ItemID = r.productID;
+                                              
+                        if (ItemID > 0)
+                            LoadCSR(ItemID);
+                        else
+                            modalCSR.hide();
+                    }
+                };                         // focus: 4 decimals
                 // el.oninput = () => { r[k] = parseFloat(el.value) || 0; ch() };
                 if (!s.allowNeg) el.min = 0;                                                       // grid numbers cannot be negative (set allowNeg:true on a column to opt out)
                 el.oninput = () => {
                     if (!s.allowNeg && parseFloat(el.value) < 0) { el.value = 0; el.select() }     // negative typed/pasted -> 0
                     r[k] = parseFloat(el.value) || 0; ch()
                 };
-                el.onblur = () => { el.value = f(r[k], s.dec ?? 2); el.dataset.full = f(r[k], 4); };     // blur: 2 decimals
+                el.onblur = () => {
+                    el.value = f(r[k], s.dec ?? 2); el.dataset.full = f(r[k], 4);
+                    modalCSR.hide();
+                };     // blur: 2 decimals
             } else if (s.type === 'text') { el.onfocus = () => el.select(); el.oninput = () => { r[k] = el.value; ch() } }
             else if (s.type === 'checkbox') el.onchange = () => { r[k] = el.checked; ch() };
             else if (s.type === 'select') el.onchange = () => { r[k] = s.num ? +el.value : el.value; ch() };
@@ -3642,12 +3893,13 @@ $("#openproduct").click(function (e) {
 
             }
         }
-        else if (event.altKey && (event.key == 's')) {//Switch contains & startwith
+        else if (event.altKey && (event.key == 's' || event.key == 'S')) {//Switch contains & startwith
             event.preventDefault();
             var fieldid = event.target.id;
+            var fieldname = event.target.name;
             var infomessage = "Search mode changed to&ensp;" + (autolistfilterwith ? "<h4><code>Contains </code></h4>" : "<h4><code>Start with</code></h4>");
             if (fieldid == "txtSearch" || fieldid == "txtFilterParty") {
-                autolistfilterwith = !autolistfilterwith;            
+                autolistfilterwith = !autolistfilterwith;
                 showInfoSnackbar(infomessage);
                 PaginatedAutocomplete({
                     inputId: "txtSearch",
@@ -3672,12 +3924,18 @@ $("#openproduct").click(function (e) {
                     }
                 });
             }
+            if (/^itemName\[\d+\]$/.test(fieldname)) {
+                autolistfilterwith = !autolistfilterwith;
+                showInfoSnackbar(infomessage);
+                ReLoadProductAutolists();
+            }
         }
-        else if (event.altKey && (event.key == 'a')) {//change search field
+        else if (event.altKey && (event.key == 'a' || event.key == 'A')) {//change search field
             event.preventDefault();
             var fieldid = event.target.id;
+            var fieldname = event.target.name;
             if (fieldid == "txtSearch" || fieldid == "txtFilterParty") {
-                startwithfield = (startwithfield == "code" ? "name" : startwithfield == "search" ? "code" : "search");            
+                startwithfield = (startwithfield == "code" ? "name" : startwithfield == "search" ? "code" : "search");
                 showInfoSnackbar("Search field changed to&ensp; <h4><code>'" + startwithfield + "'</code></h4>");
                 PaginatedAutocomplete({
                     inputId: "txtSearch",
@@ -3702,9 +3960,24 @@ $("#openproduct").click(function (e) {
                     }
                 });
             }
+            if (/^itemName\[\d+\]$/.test(fieldname)) {
+                startwithfield = (startwithfield == "code" ? "name" : startwithfield == "search" ? "code" : "search");
+                if (startwithfield == "code") {
+                    TempAL.sort(function (a, b) {
+                        return a.code.localeCompare(b.code);
+                    });
+                } else {
+                    TempAL.sort(function (a, b) {
+                        return a.name.localeCompare(b.name);
+                    });
+                }
+                //showSuccessSnackbar("Alt + A from grid keydown method, Field : " + startwithfield);
+                showInfoSnackbar("Search field changed to&ensp; <h4><code>'" + startwithfield + "'</code></h4>");
+                ReLoadProductAutolists();
+            }
         }
         // autolistfilterwith = 1;
-        else if (event.altKey && (event.key == 'q')) {//Info about Autolist property
+        else if (event.altKey && (event.key == 'q' || event.key == 'Q')) {//Info about Autolist property
             var containinfo = autolistfilterwith ? "Start With" : "Contains";
             var searchcolumninfo = startwithfield;
 

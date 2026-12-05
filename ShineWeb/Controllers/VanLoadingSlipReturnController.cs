@@ -1,4 +1,5 @@
-﻿using ShineWeb.BuisnessLayer;
+﻿using DocumentFormat.OpenXml.Wordprocessing;
+using ShineWeb.BuisnessLayer;
 using ShineWeb.Models;
 using System;
 using System.Data;
@@ -26,11 +27,13 @@ namespace ShineWeb.Controllers
                         new { emanmrofnoissimerpon = "PY3KdCdTbyxWJrx+jSGjLKT8MkjyRV6YMh0wrVTI17FAZtbxxHDFV3jyoXP+rY5P" });
                 }
                 Name = clsEncryptDecrypt.Decrypt(Name);
+                string EnbBranch = UID == 1 ? "0" : dtPermission.Select("MenuID = 221", null).Length > 0 ? "1" : "0";
                 string decFormID = clsEncryptDecrypt.Decrypt(strFormID);
                 ViewData["FormName"] = Name;
                 ViewData["FormID"] = decFormID;
                 SingleMasterModel dam = new SingleMasterModel();
                 dam.FormName = Name;
+                dam.EnableBranch = EnbBranch;
                 return View(dam);
             }
         }

@@ -427,7 +427,7 @@
                             <th style="width:12%" class="trclrforcolheader">Beat</th>
                             <th style="width:12%" class="trclrforcolheader">Salesman</th>
                             <th style="width:16%" class="trclrforcolheader">Customer</th>
-                            <th style="width:12%" class="trclrforcolheader">Payment Mode</th>
+                            <th style="width:12%" class="trclrforcolheader">PM Mode</th>
                             <th style="width:10%" class="trclrforcolheader">Invoice ₹</th>
                             <th style="width:10%" class="trclrforcolheader">Amount</th>
                             <th style="width:10%" class="trclrforcolheader">Adj ₹</th>
@@ -519,7 +519,6 @@
                             </thead>
 
                         </table>
-
                     </div>
 
                 </div>
@@ -662,6 +661,15 @@ var startwithfield = itemorderby == "1" ? "code" : itemorderby == "2" ? "name" :
                         }
 
                     });
+                    if (startwithfield == "code") {
+                        arrParty.sort(function (a, b) {
+                            return a.code.localeCompare(b.code);
+                        });
+                    } else {
+                        arrParty.sort(function (a, b) {
+                            return a.name.localeCompare(b.name);
+                        });
+                    }
                     //~AutoList
                     PaginatedAutocomplete({
                         inputId: "txtCustomer",
@@ -817,115 +825,306 @@ var startwithfield = itemorderby == "1" ? "code" : itemorderby == "2" ? "name" :
                             searching: true,
                             ordering: false,
                             sorting: false,
+
                             columns: [
-                                { "data": "ID", "visible": false, className: "dt-body-left" },
-                                { "data": "EncID",  "visible": false, className: "dt-body-left" },
-                                { "data": "StatusID",  "visible": false, className: "dt-body-left" },
+                                { data: "ID", visible: false, width: "0%", className: "dt-body-left" },
+                                { data: "EncID", visible: false, width: "0%", className: "dt-body-left" },
+                                { data: "StatusID", visible: false, width: "0%", className: "dt-body-left" },
+
+                                //Select - 2%
                                 {
+                                    width: "2%",
                                     className: "dt-body-center",
-                                    "mRender": function (data, type, value, meta) {
+                                    mRender: function (data, type, value, meta) {
                                         var rowIndex = meta.row;
-                                        var checkboxId = 'chkCustomerCheck_' + rowIndex;//value.CustomerID
-                                        var _action = value.StatusID == "1" || value.StatusID == "3" ? '<input type="checkbox" id="' + checkboxId + '" data-statusid = "' + value.StatusID + '" data-id="' + value.ID +'"  name="CustomerCheck" style="" />': '';
-                                        return _action;
-                                    },
+                                        var checkboxId = 'chkCustomerCheck_' + rowIndex;
+                                        return value.StatusID == "1" || value.StatusID == "3"
+                                            ? '<input type="checkbox" id="' + checkboxId + '" data-statusid="' + value.StatusID + '" data-id="' + value.ID + '" name="CustomerCheck"/>'
+                                            : '';
+                                    }
                                 },
+
+                                //Action - 4%
                                 {
+                                    width: "1%",
                                     className: "dt-body-center",
-                                    "mRender": function (data, type, value, meta) {
-                                        var rowIndex = meta.row;
-                                        var checkboxId = 'dgvCustCode_' + rowIndex;//value.CustomerID
-                                        var _action = '<a href="javascript:void(0)" style="cursor: pointer;"><span class="glyphicon glyphicon-eye-open clsView" style="font-size:16px" title="View"></span></a>&ensp;' +
-                                            (($("#txtAdd").val() == "1" && (value.StatusID == "1" || value.StatusID == "3")) ? '<a href="javascript:void(0)" style="cursor: pointer;"><span class="glyphicon glyphicon-edit clsEdit" style="font-size:16px" title="Edit"></span></a>' : '');
+                                    mRender: function (data, type, value, meta) {
+                                        var _action = '<a href="javascript:void(0)"><span class="glyphicon glyphicon-eye-open clsView" style="font-size:16px" title="View"></span></a>&ensp;' +
+                                            (($("#txtAdd").val() == "1" && (value.StatusID == "1" || value.StatusID == "3"))
+                                                ? '<a href="javascript:void(0)"><span class="glyphicon glyphicon-edit clsEdit" style="font-size:16px" title="Edit"></span></a>'
+                                                : '');
                                         return _action;
-                                    },
+                                    }
                                 },
+
+                                //# - 2%
                                 {
+                                    width: "2%",
                                     className: "dt-body-center",
-                                    "mRender": function (data, type, value, meta) {
-                                        var rowIndex = (meta.row + 1);
-                                        var _action = rowIndex;
-                                        return _action;
-                                    },
+                                    mRender: function (data, type, value, meta) {
+                                        return meta.row + 1;
+                                    }
                                 },
-                                //{ "data": "Date", "autoWidth": true, className: "dt-body-left" },
+
+                                //Date - 4%
                                 {
+                                    width: "4%",
                                     className: "dt-body-left",
                                     mRender: function (data, type, value) {
                                         return '<label title="' + value.Status + '">' + value.Date + '</label>';
                                     }
                                 },
-                                { "data": "BeatName", "autoWidth": true, className: "dt-body-left" },
-                                { "data": "SalesManName", "autoWidth": true, className: "dt-body-left" },
-                                //{ "data": "CustomerName", "autoWidth": true, className: "dt-body-left" },
+
+                                //Beat - 6%
+                                { data: "BeatName", width: "6%", className: "dt-body-left" },
+
+                                //Salesman - 6%
+                                { data: "SalesManName", width: "6%", className: "dt-body-left" },
+
+                                //Customer - 12%
                                 {
+                                    width: "12%",
                                     className: "dt-body-left",
                                     mRender: function (data, type, value) {
                                         var sCustomerName = value.CustomerName || '';
                                         var displayText = sCustomerName.length > 20
                                             ? sCustomerName.substring(0, 20) + '...'
                                             : sCustomerName;
-
                                         return '<label title="' + sCustomerName + '">' + displayText + '</label>';
                                     }
                                 },
-                                { "data": "Paymentmode", "autoWidth": true, className: "dt-body-left" },
-                                { "data": "InvoiceAmt", "autoWidth": true, className: "dt-body-right" },
-                                { "data": "collectedamt", "autoWidth": true, className: "dt-body-right" },
-                                { "data": "AdjAmt", "autoWidth": true, className: "dt-body-right" },
-                                { "data": "DiscAmt", "autoWidth": true, className: "dt-body-right" },
-                                { "data": "WriteOff", "autoWidth": true, className: "dt-body-right" },
-                                { "data": "OSAmt", "autoWidth": true, className: "dt-body-right" },
+
+                                //Payment Mode - 7%
+                                { data: "Paymentmode", width: "6%", className: "dt-body-left" },
+
+                                //Invoice - 6%
+                                { data: "InvoiceAmt", width: "6%", className: "dt-body-right" },
+
+                                //Amount - 6%
+                                { data: "collectedamt", width: "4%", className: "dt-body-right" },
+
+                                //Adjustment - 5%
+                                { data: "AdjAmt", width: "4%", className: "dt-body-right" },
+
+                                //Discount - 5%
+                                { data: "DiscAmt", width: "4%", className: "dt-body-right" },
+
+                                //Other - 5%
+                                { data: "WriteOff", width: "4%", className: "dt-body-right" },
+
+                                //Balance - 6%
+                                { data: "OSAmt", width: "4%", className: "dt-body-right" },
+
+                                //Status - 5%
                                 {
+                                    width: "5%",
                                     className: "dt-body-right",
                                     mRender: function (data, type, value) {
-                                        var stsclass = value.StatusID == "1" || value.StatusID == "3" ? "stsOpen" : value.StatusID == "4" || value.StatusID == "2" ? "stsCancel" :
-                                            value.StatusID == "5" || value.StatusID == "8" ? "stsClose" : "";
+                                        var stsclass = value.StatusID == "1" || value.StatusID == "3" ? "stsOpen" :
+                                            value.StatusID == "4" || value.StatusID == "2" ? "stsCancel" :
+                                                value.StatusID == "5" || value.StatusID == "8" ? "stsClose" : "";
                                         return '<label class="' + stsclass + '">' + value.Status + '</label>';
                                     }
                                 },
-                                //{ "data": "Chequedate", "autoWidth": true, className: "dt-body-left" },
+
+                                //Cheque Date - 6%
                                 {
+                                    width: "4%",
                                     className: "dt-body-left",
-                                    mRender: function (data, type, value) {
+                                    mRender: function (data, type, value, meta) {
+                                        var rowIndex = meta.row + 1;
                                         var chqdate = value.Chequedate || '';
-                                        var agings = value.ChequeAging.split('-');
-                                        var Billage = 0, ChqAge = 0;
-                                        if (agings.length > 0) {
-                                            Billage = agings[0];
-                                            ChqAge = agings[1];
+
+                                        if ((value.Paymentmode || '').toLowerCase() == "cash") return '';
+
+                                        var clschq = (value.Paymentmode || '').toLowerCase() == "cheque"
+                                            ? parseInt(AllowPCD) < parseInt(Billage) ? "stsCancel" : "stsClose"
+                                            : "";
+
+                                        var combchqdt = "";
+                                        if (chqdate.length > 0) {
+                                            var spchqdt = chqdate.split('/');
+                                            combchqdt = spchqdt[2] + '-' + spchqdt[1] + '-' + spchqdt[0];
                                         }
-                                        var clschq = parseInt(AllowPCD) < parseInt(Billage) ? "stsCancel" : "stsClose";
-                                        var agingfield = value.Paymentmode == "CHEQUE" ? '<br/><label title="Bill Ageing">BA : </label> ' + (Billage + ', <label title="Collection Ageing">CA : </label> ' + ChqAge) : '';
-                                        return value.Paymentmode == "CHEQUE" ? '<label class="' + clschq + '">' + chqdate + '</label> ' + agingfield : chqdate;
+
+                                        var chqfield = '<input type="date" id="dtpChqBTDate_' + rowIndex +
+                                            '" name="ChequeBTDate" class=" ' + clschq +
+                                            '" value="' + combchqdt + '"/><br/>';
+
+                                        var agings = (value.ChequeAging || '0-0').split('-');
+                                        var Billage = agings[0] || 0;
+                                        var ChqAge = agings[1] || 0;
+
+                                        var agingfield = value.Paymentmode == "CHEQUE"
+                                            ? '<label title="Bill Ageing">BA : </label> ' + Billage +
+                                            ', <label title="Collection Ageing">CA : </label> ' + ChqAge
+                                            : '';
+
+                                        return chqfield + agingfield;
                                     }
                                 },
-                                { "data": "Chequeno", "autoWidth": true, className: "dt-body-left" },
 
+                                //Reference / Cheque No - 7%
                                 {
+                                    width: "7%",
                                     className: "dt-body-left",
-                                    mRender: function (data, type, value) {
+                                    mRender: function (data, type, value, meta) {
+                                        var rowIndex = meta.row + 1;
+                                        var sChequeno = value.Chequeno || '';
+                                        return '<input class="form-control" id="txtChequeBTRefNo_' +
+                                            rowIndex + '" name="ChequeBTRefNo" value="' + sChequeno + '"/>';
+                                    }
+                                },
+
+                                //Remarks - 5%
+                                {
+                                    width: "10%",
+                                    className: "dt-body-left",
+                                    mRender: function (data, type, value, meta) {
+                                        var rowIndex = meta.row + 1;
                                         var sRemarks = value.Remarks || '';
-                                        var displayText = sRemarks.length > 15
-                                            ? sRemarks.substring(0, 15) + '...'
-                                            : sRemarks;
-
-                                        return '<label title="' + sRemarks + '">' + displayText + '</label>';
+                                        return '<textarea class="form-control" id="txtRemarks_' +
+                                            rowIndex + '" name="Remarks" rows="1">' + sRemarks + '</textarea>';
                                     }
                                 },
+
+                                //Narration - 6%
                                 {
+                                    width: "10%",
                                     className: "dt-body-left",
-                                    mRender: function (data, type, value) {
+                                    mRender: function (data, type, value, meta) {
+                                        var rowIndex = meta.row + 1;
                                         var sNarration = value.Narration || '';
-                                        var displayText = sNarration.length > 15
-                                            ? sNarration.substring(0, 15) + '...'
-                                            : sNarration;
-
-                                        return '<label title="' + sNarration + '">' + displayText + '</label>';
+                                        return '<textarea class="form-control" id="txtNarration_' +
+                                            rowIndex + '" name="Narration" rows="1">' + sNarration + '</textarea>';
                                     }
-                                },
-
+                                }
                             ],
+
+                            // columns: [
+                            //     { "data": "ID", "visible": false, className: "dt-body-left" },
+                            //     { "data": "EncID",  "visible": false, className: "dt-body-left" },
+                            //     { "data": "StatusID",  "visible": false, className: "dt-body-left" },
+                            //     {
+                            //         className: "dt-body-center",
+                            //         "mRender": function (data, type, value, meta) {
+                            //             var rowIndex = meta.row;
+                            //             var checkboxId = 'chkCustomerCheck_' + rowIndex;value.CustomerID
+                            //             var _action = value.StatusID == "1" || value.StatusID == "3" ? '<input type="checkbox" id="' + checkboxId + '" data-statusid = "' + value.StatusID + '" data-id="' + value.ID +'"  name="CustomerCheck" style="" />': '';
+                            //             return _action;
+                            //         },
+                            //     },
+                            //     {
+                            //         className: "dt-body-center",
+                            //         "mRender": function (data, type, value, meta) {
+                            //             var rowIndex = meta.row;
+                            //             var checkboxId = 'dgvCustCode_' + rowIndex;value.CustomerID
+                            //             var _action = '<a href="javascript:void(0)" style="cursor: pointer;"><span class="glyphicon glyphicon-eye-open clsView" style="font-size:16px" title="View"></span></a>&ensp;' +
+                            //                 (($("#txtAdd").val() == "1" && (value.StatusID == "1" || value.StatusID == "3")) ? '<a href="javascript:void(0)" style="cursor: pointer;"><span class="glyphicon glyphicon-edit clsEdit" style="font-size:16px" title="Edit"></span></a>' : '');
+                            //             return _action;
+                            //         },
+                            //     },
+                            //     {
+                            //         className: "dt-body-center",
+                            //         "mRender": function (data, type, value, meta) {
+                            //             var rowIndex = (meta.row + 1);
+                            //             var _action = rowIndex;
+                            //             return _action;
+                            //         },
+                            //     },
+                            //     { "data": "Date", "autoWidth": true, className: "dt-body-left" },
+                            //     {
+                            //         className: "dt-body-left",
+                            //         mRender: function (data, type, value) {
+                            //             return '<label title="' + value.Status + '">' + value.Date + '</label>';
+                            //         }
+                            //     },
+                            //     { "data": "BeatName", "autoWidth": true, className: "dt-body-left" },
+                            //     { "data": "SalesManName", "autoWidth": true, className: "dt-body-left" },
+                            //     { "data": "CustomerName", "autoWidth": true, className: "dt-body-left" },
+                            //     {
+                            //         className: "dt-body-left",
+                            //         mRender: function (data, type, value) {
+                            //             var sCustomerName = value.CustomerName || '';
+                            //             var displayText = sCustomerName.length > 20
+                            //                 ? sCustomerName.substring(0, 20) + '...'
+                            //                 : sCustomerName;
+
+                            //             return '<label title="' + sCustomerName + '">' + displayText + '</label>';
+                            //         }
+                            //     },
+                            //     { "data": "Paymentmode", "autoWidth": true, className: "dt-body-left" },
+                            //     { "data": "InvoiceAmt", "autoWidth": true, className: "dt-body-right" },
+                            //     { "data": "collectedamt", "autoWidth": true, className: "dt-body-right" },
+                            //     { "data": "AdjAmt", "autoWidth": true, className: "dt-body-right" },
+                            //     { "data": "DiscAmt", "autoWidth": true, className: "dt-body-right" },
+                            //     { "data": "WriteOff", "autoWidth": true, className: "dt-body-right" },
+                            //     { "data": "OSAmt", "autoWidth": true, className: "dt-body-right" },
+                            //     {
+                            //         className: "dt-body-right",
+                            //         mRender: function (data, type, value,meta) {
+                            //             var stsclass = value.StatusID == "1" || value.StatusID == "3" ? "stsOpen" : value.StatusID == "4" || value.StatusID == "2" ? "stsCancel" :
+                            //                 value.StatusID == "5" || value.StatusID == "8" ? "stsClose" : "";
+                            //             return '<label class="' + stsclass + '">' + value.Status + '</label>';
+                            //         }
+                            //     },
+                            //     { "data": "Chequedate", "autoWidth": true, className: "dt-body-left" },
+                            //     {
+                            //         className: "dt-body-left",
+                            //         mRender: function (data, type, value, meta) {
+                            //             var rowIndex = (meta.row + 1);
+                            //             var chqdate = value.Chequedate || '';
+                            //             var chqfield = "";
+                            //             if (value.Paymentmode.toLowerCase() == "cash") return '';
+                            //             var clschq = value.Paymentmode.toLowerCase() == "cheque" ? parseInt(AllowPCD) < parseInt(Billage) ? "stsCancel" : "stsClose" : "";
+
+                            //             if (chqdate.length > 0) {
+                            //                 var spchqdt = value.Chequedate.split('/');
+                            //                 var combchqdt = spchqdt[2] + '-' + spchqdt[1] + '-' + spchqdt[0];
+                            //                 chqfield = '<input type="date" id="dtpChqBTDate_'+rowIndex+'" name="ChequeBTDate" class="form-control ' + clschq +'" value="' + combchqdt + '"/>';
+                            //             }
+                            //             else {
+                            //                 chqfield = '<input type="date" id="dtpChqBTDate_' + rowIndex +'" name="ChequeBTDate" class="form-control" value=""/>';
+                            //             }                                        
+                            //             var agings = value.ChequeAging.split('-');
+                            //             var Billage = 0, ChqAge = 0;
+                            //             if (agings.length > 0) {
+                            //                 Billage = agings[0];
+                            //                 ChqAge = agings[1];
+                            //             }
+                            //             var agingfield = value.Paymentmode == "CHEQUE" ? '<label title="Bill Ageing">BA : </label> ' + (Billage + ', <label title="Collection Ageing">CA : </label> ' + ChqAge) : '';
+                            //             return chqfield + agingfield;(value.Paymentmode == "CHEQUE" ? '<label class="' + clschq + '">' + chqdate + '</label> ' + agingfield : chqdate);
+                            //         }
+                            //     },
+                            //     { "data": "Chequeno", "autoWidth": true, className: "dt-body-left" },
+                            //     {
+                            //         className: "dt-body-left",
+                            //         mRender: function (data, type, value, meta) {
+                            //             var rowIndex = (meta.row + 1);
+                            //             var sChequeno = value.Chequeno || '';                                      
+                            //             return '<input class="form-control" id="txtChequeBTRefNo_' + rowIndex +'" name="ChequeBTRefNo" value="' + sChequeno + '"/>';
+                            //         }
+                            //     },
+                            //     {
+                            //         className: "dt-body-left",
+                            //         mRender: function (data, type, value, meta) {
+                            //             var rowIndex = (meta.row + 1);
+                            //             var sRemarks = value.Remarks || '';
+                                        
+                            //             return '<textarea class="form-control" id="txtRemarks_' + rowIndex +'" name="Remarks" rows="1">' + sRemarks + '</textarea>'; '<label title="' + sRemarks + '">' + displayText + '</label>';
+                            //         }
+                            //     },
+                            //     {
+                                    
+                            //         className: "dt-body-left",
+                            //         mRender: function (data, type, value, meta) {
+                            //             var rowIndex = (meta.row + 1);
+                            //             var sNarration = value.Narration || '';                                      
+                            //             return '<textarea class="form-control" id="txtNarration_' + rowIndex +'" name="Narration" rows="1">' + sNarration + '</textarea>';
+                            //         }
+                            //     },
+
+                            // ],
                         });
                         CollectionTable = $('#tblCollectionData').DataTable();
                         if (custjsdata.length == 0) {
@@ -1066,16 +1265,105 @@ var startwithfield = itemorderby == "1" ? "code" : itemorderby == "2" ? "name" :
         $("#btnSave").prop("disabled", true);
         var SelIDs = "",selStatusIDs = "";
         var checkeditems = $('#tblCollectionData tbody input[type=checkbox]:checked');
+        var webcolldata = [];
         checkeditems.each(function () {
             var row = $(this).closest('tr'); // Find the parent row
             var rowData = $('#tblCollectionData').DataTable().row(row).data(); // Get full row data
             //CheckedInvoices.push(rowData);
+            console.log("rowData", rowData);
             selStatusIDs += $(this).data("statusid") + ",";
             SelIDs += rowData.ID + ",";
+            var dtChqDate = "", strChqRefNo = "", strRemarks = "", strNarration = "";
+            $(this).closest('tr').find("input,textarea").each(function () {
+                const fieldName = $(this).attr("name");
+                console.log("rowData", fieldName, $(this).val());
+                if (fieldName == "ChequeBTDate") {
+                    dtChqDate = $(this).val();
+                }
+                if (fieldName == "ChequeBTRefNo") {
+                    strChqRefNo = $(this).val();
+                }
+                //Remarks, Narration
+                if (fieldName == "Remarks") {
+                    strRemarks = $(this).val();
+                }
+                if (fieldName == "Narration") {
+                    strNarration = $(this).val();
+                }
+                
+            });
+            var wcd = {
+                "ID": rowData.ID,
+                "StatusID": $(this).data("statusid"),
+                "ChequeBTDate": dtChqDate,
+                "ChequeBTRefNo": strChqRefNo,
+                "Remarks": strRemarks,
+                "Narration": strNarration,
+            }
+            webcolldata.push(wcd);
         });
         var TrimID = SelIDs.substring(0, SelIDs.length - 1);
         var TrimStatusIDs = selStatusIDs.substring(0, selStatusIDs.length - 1);
-        GetData(5, TrimID, TrimStatusIDs);
+        //GetData(5, TrimID, TrimStatusIDs);
+        SaveWebCollection(webcolldata);
+    }
+function SaveWebCollection(colldata)
+{
+    var webcolldata = {
+        "UserID": UID,
+        "WebCollDocs": colldata
+    };
+        $.ajax({
+            url: Aurl + "webcollection/save",
+            type: 'POST',
+            contentType: 'application/json; charset=utf-8',
+            data: JSON.stringify(webcolldata),
+            cache: false,
+            processData: false,
+            xhrFields: {
+                withCredentials: true
+            },
+            success: function (data) {
+                $("#btnSave").prop("disabled", false);
+                $("#tblCollectionData tbody tr").css("color", "black").attr("title", "");
+                $.each(data, function (i, items) {
+                    if (items.MsgID == 0) {
+                        showSuccessSnackbar(items.Message);
+                        ClearForm();
+                    }
+                    else {
+                        var ErrorIDs = items.RowID.split(',');
+                        var ErrorMSGs = items.Message.split(',');
+                        for (var i = 0; i < ErrorIDs.length; i++) {
+                            var WCID = ErrorIDs[i];
+                            var WCErrorMsg = ErrorMSGs[i];
+                            if (WCID != "") {
+                                $("#tblCollectionData tbody tr").each(function () {
+                                    var rowdata = CollectionTable.row($(this)).data();
+                                    var isChk = $(this).find('input[type=checkbox]').is(':checked');
+                                    var CustomerName = rowdata.CustomerName;
+                                    if (WCID == rowdata.ID) {
+                                        //$(this).css('color','red').attr("title", WCErrorMsg);
+                                        $(this).find("td").css("color", "red").attr("title", WCErrorMsg);
+                                    }
+                                    else if (isChk) {
+                                        //$(this).css('color', 'green').attr("title", "Saved Successfully");
+                                        $(this).find("td").css("color", "green").attr("title", "Saved Successfully");
+                                    }
+                                });
+                            }
+                            if (ErrorIDs.length == (i + 1)) {
+                                var errorCount = ErrorIDs.filter(id => id !== "").length;
+                                if (errorCount > 0) {
+                                    showErrorSnackbar(errorCount + " records have errors. Hover on red rows for details.");
+                                }
+                            }
+                        }
+
+                    }
+                });
+            }
+        });
     }
     $("#btnSave").click(function () {
         if (SaveValidation()) {
@@ -1165,7 +1453,7 @@ var startwithfield = itemorderby == "1" ? "code" : itemorderby == "2" ? "name" :
     });
     document.addEventListener("keydown", function (event) {
 
-        if (event.altKey && (event.key == 's')) {//Switch contains & startwith
+        if (event.altKey && (event.key == 's' || event.key == 'S')) {//Switch contains & startwith
             event.preventDefault();
             var fieldid = event.target.id;
             var infomessage = "Search mode changed to&ensp;" + (autolistfilterwith ? "<h4><code>Contains </code></h4>" : "<h4><code>Start with</code></h4>");
@@ -1186,13 +1474,21 @@ var startwithfield = itemorderby == "1" ? "code" : itemorderby == "2" ? "name" :
                 });
             }
         }
-        else if (event.altKey && (event.key == 'a')) {//change search field
+        else if (event.altKey && (event.key == 'a' || event.key == 'A')) {//change search field
             event.preventDefault();
             var fieldid = event.target.id;
             startwithfield = (startwithfield == "code" ? "name" : startwithfield == "search" ? "code" : "search");
             if (fieldid == "txtCustomer") {
                 showInfoSnackbar("Search field changed to&ensp; <h4><code>'" + startwithfield + "'</code></h4>");
-
+                if (startwithfield == "code") {
+                    arrParty.sort(function (a, b) {
+                        return a.code.localeCompare(b.code);
+                    });
+                } else {
+                    arrParty.sort(function (a, b) {
+                        return a.name.localeCompare(b.name);
+                    });
+                }
                 //~AutoList
                 PaginatedAutocomplete({
                     inputId: "txtCustomer",
@@ -1208,7 +1504,7 @@ var startwithfield = itemorderby == "1" ? "code" : itemorderby == "2" ? "name" :
             }
         }
         // autolistfilterwith = 1;
-        else if (event.altKey && (event.key == 'q')) {//Info about Autolist property
+        else if (event.altKey && (event.key == 'q' || event.key == 'Q')) {//Info about Autolist property
             var containinfo = autolistfilterwith ? "Start With" : "Contains";
             var searchcolumninfo = startwithfield;
 

@@ -666,6 +666,34 @@
         font-weight: 600;
         font-size: 11px;
     }
+    .stat-value {
+        font-size: 11px;
+        font-weight: 600;
+        color: #1f2d3d;
+        white-space: normal;
+        word-break: break-word;
+        margin: 0;
+        line-height: 1.3;
+    }
+
+        .stat-value:empty:before {
+            content: "--";
+            color: #c3cbd4;
+        }
+
+    .lblInvNo:hover {
+        text-decoration: underline;
+        cursor: pointer;
+    }
+
+    #tblProductInfo tbody tr:nth-child(odd) td {
+        background-color: #f2f2f2;
+    }
+
+    #tblProductInfo tbody tr:nth-child(even) td {
+        background-color: #ffffff;
+    }
+
 </style>
 
 <div class="modal fade" id="vendorInfoModal" tabindex="-1" data-bs-backdrop="static">
@@ -753,7 +781,7 @@
             <!-- Party Name -->
             <div class="col-12 col-md-3">
                 <span class="form-label sm-pill sm-selectpill">
-                    <input tabindex="1" autocomplete="off" class="form-control FormfilterclrField sm-searchselect" type="text" id="txtFilterParty" placeholder="" data-al-nameonly>
+                    <input tabindex="1" autocomplete="off" class="form-control FormfilterclrField sm-searchselect" type="text" id="txtFilterParty" placeholder="">
                     <label class="labelup" for="txtFilterParty"> Party Name</label>
                 </span>
                 <div class="text-danger pt-1 ps-1 clrdivs" id="divErrFParty"></div>
@@ -3913,7 +3941,7 @@ var arrProdCode = [], arrProdName = [], arrProdCodeName = [], TempProd = [], Tem
                     if (data.length > 0) {
                         $.each(data, function (i, items) {
                             TableProductInfo.row.add([
-                                items.HID,
+                                '<label id="lblInvoiceNo_' + i + '" class="stat-value lblInvNo" name="InvoiceNo" title="Click to View ' + items.HID + '" style="color:blue">' + items.HID + '</label>',
                                 items.Date,
                                 items.MRP,
                                 items.UomQty,
@@ -3948,7 +3976,13 @@ var arrProdCode = [], arrProdName = [], arrProdCodeName = [], TempProd = [], Tem
                 }
             }
         });
-    }
+}
+$('#tblProductInfo tbody').on('click', '.lblInvNo', function() {
+    var row = TableProductInfo.row($(this).closest('tr')).data();
+    var docidfield = $(row[0]);
+    var docid = $(docidfield[0]).text();
+        OpenTransactionDocument(1, docid)
+    });
     //$('body').append('<div style="" id="loadingDiv"><div class="loader"></div><div class="LoaderMsg">Price updating... Please wait</div></div>');
     //setTimeout(function () {$("#loadingDiv").remove();}, 2000);
     $("#iManufLoad").click(function (e) {
@@ -4975,7 +5009,7 @@ var arrProdCode = [], arrProdName = [], arrProdCodeName = [], TempProd = [], Tem
                 }
             }
         }        
-        else if (event.altKey && (event.key == 's')) {//Switch contains & startwith
+        else if (event.altKey && (event.key == 's' || event.key == 'S')) {//Switch contains & startwith
             event.preventDefault();
             var fieldid = event.target.id;
             var infomessage = "Search mode changed to&ensp;" + (autolistfilterwith ? "<h4><code>Contains </code></h4>" : "<h4><code>Start with</code></h4>");
@@ -5000,8 +5034,9 @@ var arrProdCode = [], arrProdName = [], arrProdCodeName = [], TempProd = [], Tem
                     }
                 });
             }
-            if (fieldid == "txtSearch") {
+            if (fieldid == "txtSearch" || fieldid == "txtFilterParty") {
                 showInfoSnackbar(infomessage);
+
                 //~AutoList Vendor
                 PaginatedAutocomplete({
                     inputId: "txtSearch",
@@ -5014,9 +5049,6 @@ var arrProdCode = [], arrProdName = [], arrProdCodeName = [], TempProd = [], Tem
                         return false;
                     }
                 });
-            }
-            if (fieldid == "txtFilterParty") {
-                showInfoSnackbar(infomessage);
                 //~AutoList Filter Vendor
                 PaginatedAutocomplete({
                     inputId: "txtFilterParty",
@@ -5045,13 +5077,21 @@ var arrProdCode = [], arrProdName = [], arrProdCodeName = [], TempProd = [], Tem
                 });
             }
         }
-        else if (event.altKey && (event.key == 'a')) {//change search field
+        else if (event.altKey && (event.key == 'a' || event.key == 'A')) {//change search field
             event.preventDefault();
             var fieldid = event.target.id;
             startwithfield = (startwithfield == "code" ? "name" : startwithfield == "search" ? "code" : "search");
             if (fieldid == "txtHProds") {
                 showInfoSnackbar("Search field changed to&ensp; <h4><code>'" + startwithfield + "'</code></h4>");
-
+                if (startwithfield == "code") {
+                    TempAL.sort(function (a, b) {
+                        return a.code.localeCompare(b.code);
+                    });
+                } else {
+                    TempAL.sort(function (a, b) {
+                        return a.name.localeCompare(b.name);
+                    });
+                }
                 //~AutoList Product
                 PaginatedAutocomplete({
                     inputId: "txtHProds",
@@ -5070,8 +5110,17 @@ var arrProdCode = [], arrProdName = [], arrProdCodeName = [], TempProd = [], Tem
                     }
                 });
             }
-            if (fieldid == "txtSearch") {
+            if (fieldid == "txtSearch" || fieldid == "txtFilterParty") {
                 showInfoSnackbar("Search field changed to&ensp; <h4><code>'" + startwithfield + "'</code></h4>");
+                if (startwithfield == "code") {
+                    arrVendor.sort(function (a, b) {
+                        return a.code.localeCompare(b.code);
+                    });
+                } else {
+                    arrVendor.sort(function (a, b) {
+                        return a.name.localeCompare(b.name);
+                    });
+                }
                 //~AutoList Vendor
                 PaginatedAutocomplete({
                     inputId: "txtSearch",
@@ -5084,9 +5133,6 @@ var arrProdCode = [], arrProdName = [], arrProdCodeName = [], TempProd = [], Tem
                         return false;
                     }
                 });
-            }
-            if (fieldid == "txtFilterParty") {
-                showInfoSnackbar("Search field changed to&ensp; <h4><code>'" + startwithfield + "'</code></h4>");
                 //~AutoList Filter Vendor
                 PaginatedAutocomplete({
                     inputId: "txtFilterParty",
@@ -5116,7 +5162,7 @@ var arrProdCode = [], arrProdName = [], arrProdCodeName = [], TempProd = [], Tem
             }
         }
         // autolistfilterwith = 1;
-        else if (event.altKey && (event.key == 'q')) {//Info about Autolist property
+        else if (event.altKey && (event.key == 'q' || event.key == 'Q')) {//Info about Autolist property
             var containinfo = autolistfilterwith ? "Start With" : "Contains";
             var searchcolumninfo = startwithfield;
 
@@ -5296,8 +5342,17 @@ var arrProdCode = [], arrProdName = [], arrProdCodeName = [], TempProd = [], Tem
     }
     function displayResult(item) {
         $('.alert').show().html('You selected <strong>' + item.value + '</strong>: <strong>' + item.text + '</strong>');
-    }
-    function SetAutlistforFields() {
+}
+function SetAutlistforFields() {
+    if (startwithfield == "code") {
+        arrVendor.sort(function (a, b) {
+            return a.code.localeCompare(b.code);
+        });
+    } else {
+        arrVendor.sort(function (a, b) {
+            return a.name.localeCompare(b.name);
+    });
+}
         //~AutoList Vendor
         PaginatedAutocomplete({
             inputId: "txtSearch",
@@ -5707,14 +5762,14 @@ var arrProdCode = [], arrProdName = [], arrProdCodeName = [], TempProd = [], Tem
                     }
                 }
             }
-            if (e.altKey && (e.key == 'a')) {
+            if (e.altKey && (e.key == 'a123')) {
                 if (el.dataset.key === 'itemName') {
                     startwithfield = (startwithfield == "code" ? "name" : startwithfield == "search" ? "code" : "search");
                     showInfoSnackbar("Search field changed to&ensp; <h4><code>'" + startwithfield + "'</code></h4>");
                     ReLoadProductAutolists();
                 }
             }
-            if (e.altKey && (e.key == 's')) {
+            if (e.altKey && (e.key == 's123')) {
                 if (el.dataset.key === 'itemName') {
                     var infomessage = "Search mode changed to&ensp;" + (autolistfilterwith ? "<h4><code>Contains </code></h4>" : "<h4><code>Start with</code></h4>");
                     autolistfilterwith = !autolistfilterwith;
@@ -6112,7 +6167,7 @@ var arrProdCode = [], arrProdName = [], arrProdCodeName = [], TempProd = [], Tem
             updateLabelColumn("lblTaxAmount", t.tax);
             updateLabelColumn("lblCGST", (t.tax / 2)); updateLabelColumn("lblSGST", (t.tax / 2));
             updateLabelColumn("lblTotalDiscAmt", (t.prodAmt + t.tradeAmt + t.addAmt));
-
+            updateInputColumn("txtProdDiscAmt", t.prodAmt);
         }
 
         const hid = (title, key) => ({ id: title, title, visible: false, controls: [{ type: 'hidden', key }] });

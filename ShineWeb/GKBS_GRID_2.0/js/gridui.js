@@ -3085,7 +3085,7 @@ class GKBSDynamicGrid {
         // --- 6. Set initial branch checkbox states from leaf states ---
         updateParentCheckboxes(container);
     }
-    formatDate(rawVal) {
+    formatDate_older(rawVal) {
         if (!rawVal) return '';
 
         rawVal = rawVal.trim();
@@ -3135,6 +3135,84 @@ class GKBSDynamicGrid {
 
         if (!timeMatch)
             return formattedDate;
+
+        var hour = parseInt(timeMatch[1], 10);
+        var minute = timeMatch[2];
+        var second = timeMatch[3] || '00';
+        var ampm = timeMatch[4];
+
+        if (ampm) {
+            ampm = ampm.toUpperCase();
+            hour = hour.toString().padStart(2, '0');
+        } else {
+            // Convert 24-hour time to 12-hour time
+            ampm = hour >= 12 ? 'PM' : 'AM';
+            hour = hour % 12 || 12;
+            hour = hour.toString().padStart(2, '0');
+        }
+
+        return `${formattedDate} ${hour}:${minute}:${second} ${ampm}`;
+    }
+    formatDate(rawVal) {
+        if (!rawVal) return '';
+
+        rawVal = rawVal.replace(/[\s\u00A0]+/g, ' ').trim(); //rawVal.trim();
+
+        var months = {
+            jan: '01', feb: '02', mar: '03', apr: '04',
+            may: '05', jun: '06', jul: '07', aug: '08',
+            sep: '09', oct: '10', nov: '11', dec: '12'
+        };
+
+        var formattedDate = '';
+        var timePart = '';
+
+        // MMM dd yyyy [hh:mm[:ss] [tt]]  (also accepts "Nov 30, 2026")
+        var mmmMatch = rawVal.match(/^([A-Za-z]{3})\s+(\d{1,2}),?\s+(\d{4})(?:\s+(.+))?$/);
+
+        if (mmmMatch) {
+            var mm = months[mmmMatch[1].toLowerCase()];
+            if (!mm) return '';
+            formattedDate = `${mmmMatch[3]}-${mm}-${mmmMatch[2].padStart(2, '0')}`;
+            timePart = mmmMatch[4] || '';
+        } else {
+            // Separate date and time
+            var parts = rawVal.split(/\s+/);
+            var datePart = parts[0];
+            timePart = parts.length > 1 ? parts.slice(1).join(' ') : '';
+
+            // yyyy-MM-dd
+            if (/^\d{4}-\d{2}-\d{2}$/.test(datePart)) {
+                formattedDate = datePart;
+            }
+            // dd/MM/yyyy
+            else if (/^\d{2}\/\d{2}\/\d{4}$/.test(datePart)) {
+                var p = datePart.split('/');
+                formattedDate = `${p[2]}-${p[1]}-${p[0]}`;
+            }
+            // dd-MMM-yyyy or dd/MMM/yyyy
+            else if (/^\d{2}[-\/][A-Za-z]{3}[-\/]\d{4}$/.test(datePart)) {
+                var separator = datePart.includes('-') ? '-' : '/';
+                var q = datePart.split(separator);
+                var mon = months[q[1].toLowerCase()];
+                if (!mon) return '';
+                formattedDate = `${q[2]}-${mon}-${q[0]}`;
+            }
+        }
+
+        if (!formattedDate)
+            return '';
+
+        // No time
+        if (!timePart)
+            return formattedDate;
+
+        // Convert time to hh:mm:ss tt
+        var timeMatch = timePart.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?$/i);
+
+        if (!timeMatch) {
+            return formattedDate;
+        }
 
         var hour = parseInt(timeMatch[1], 10);
         var minute = timeMatch[2];

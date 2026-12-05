@@ -125,6 +125,12 @@ namespace ShineWeb.Controllers
                     string ThemeJson = JsonConvert.SerializeObject(dtThemes);
                     Session["JsonTheme"] = "";// ThemeJson;
                     ViewData["JsonTheme"] = ThemeJson;
+                    string HaveMessagepermission = "false";
+                    if (dtPermission.Rows.Count > 0)
+                    {
+                        HaveMessagepermission = ID == "1" || dtPermission.Select("MenuId = 584", null).Length > 0 ? "true" : "false";
+                    }
+                    Session["Messagepermission"] = HaveMessagepermission;
                     //string dtJSONPermission = JsonConvert.SerializeObject(dtPermission);
                     //Session["Menus"] = dtJSONPermission;
                     return RedirectToAction("Index", "Home");

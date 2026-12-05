@@ -432,7 +432,7 @@
             <div class="col-12 col-md-3">
                 <span class="form-label sm-pill sm-selectpill">
 
-                    <input tabindex="1" autocomplete="off" class="form-control FormfilterclrField sm-searchselect" type="text" id="txtFilterParty" placeholder="" data-al-nameonly>
+                    <input tabindex="1" autocomplete="off" class="form-control FormfilterclrField sm-searchselect" type="text" id="txtFilterParty" placeholder="">
                     <label class="labelup" for="txtFilterParty"> Party Name</label>
 
                 </span>
@@ -2373,7 +2373,16 @@ function CloseForm() {
     }
 }
 
-    function SetAutlistforFields() {
+function SetAutlistforFields() {
+    if (startwithfield == "code") {
+        arrVendor.sort(function (a, b) {
+            return a.code.localeCompare(b.code);
+        });
+    } else {
+        arrVendor.sort(function (a, b) {
+            return a.name.localeCompare(b.name);
+        });
+    }
         //~AutoList Vendor
         PaginatedAutocomplete({
             inputId: "txtSearch",
@@ -2751,14 +2760,14 @@ function CloseForm() {
                     }
                 }
             }
-            if (e.altKey && (e.key == 'a')) {
+            if (e.altKey && (e.key == 'a123')) {
                 if (el.dataset.key === 'itemName') {
                     startwithfield = (startwithfield == "code" ? "name" : startwithfield == "search" ? "code" : "search");
                     showInfoSnackbar("Search field changed to&ensp; <h4><code>'" + startwithfield + "'</code></h4>");
                     ReLoadProductAutolists();
                 }
             }
-            if (e.altKey && (e.key == 's')) {
+            if (e.altKey && (e.key == 's123')) {
                 if (el.dataset.key === 'itemName') {
                     var infomessage = "Search mode changed to&ensp;" + (autolistfilterwith ? "<h4><code>Contains </code></h4>" : "<h4><code>Start with</code></h4>");
                     autolistfilterwith = !autolistfilterwith;
@@ -3122,7 +3131,7 @@ function CloseForm() {
             updateLabelColumn("lblTaxAmount", t.tax);
             updateLabelColumn("lblCGST", (t.tax / 2)); updateLabelColumn("lblSGST", (t.tax / 2));
             updateLabelColumn("lblTotalDiscAmt", (t.prodAmt + t.tradeAmt + t.addAmt));
-
+            updateInputColumn("txtProdDiscAmt", t.prodAmt);
         }
 
         const hid = (title, key) => ({ id: title, title, visible: false, controls: [{ type: 'hidden', key }] });
@@ -3986,13 +3995,13 @@ function CloseForm() {
                 $("#opencustomer").trigger("click");
             }            
         }
-        else if (event.altKey && (event.key == 's')) {//Switch contains & startwith
+        else if (event.altKey && (event.key == 's' || event.key == 'S')) {//Switch contains & startwith
             event.preventDefault();
             var fieldid = event.target.id;
             var fieldname = event.target.name;
             var infomessage = "Search mode changed to&ensp;" + (autolistfilterwith ? "<h4><code>Contains </code></h4>" : "<h4><code>Start with</code></h4>");
-            if (fieldid == "txtSearch") {
-                autolistfilterwith = !autolistfilterwith;           
+            if (fieldid == "txtSearch" || fieldid == "txtFilterParty") {
+                autolistfilterwith = !autolistfilterwith;
                 showInfoSnackbar(infomessage);
                 //~AutoList Vendor
                 PaginatedAutocomplete({
@@ -4010,10 +4019,6 @@ function CloseForm() {
                         return false;
                     }
                 });
-            }
-            if (fieldid == "txtFilterParty") {
-                autolistfilterwith = !autolistfilterwith;           
-                showInfoSnackbar(infomessage);
                 //~AutoList Filter Vendor
                 PaginatedAutocomplete({
                     inputId: "txtFilterParty",
@@ -4027,14 +4032,27 @@ function CloseForm() {
                     }
                 });
             }
+            if (/^itemName\[\d+\]$/.test(fieldname)) {
+                showInfoSnackbar(infomessage);
+                ReLoadProductAutolists();
+            }
         }
-        else if (event.altKey && (event.key == 'a')) {//change search field
+        else if (event.altKey && (event.key == 'a' || event.key == 'A')) {//change search field
             event.preventDefault();
             var fieldid = event.target.id;
             var fieldname = event.target.name;
-            if (fieldid == "txtSearch") {
-                startwithfield = (startwithfield == "code" ? "name" : startwithfield == "search" ? "code" : "search");            
+            if (fieldid == "txtSearch" || fieldid == "txtFilterParty") {
+                startwithfield = (startwithfield == "code" ? "name" : startwithfield == "search" ? "code" : "search");
                 showInfoSnackbar("Search field changed to&ensp; <h4><code>'" + startwithfield + "'</code></h4>");
+                if (startwithfield == "code") {
+                    arrVendor.sort(function (a, b) {
+                        return a.code.localeCompare(b.code);
+                    });
+                } else {
+                    arrVendor.sort(function (a, b) {
+                        return a.name.localeCompare(b.name);
+                    });
+                }
                 PaginatedAutocomplete({
                     inputId: "txtSearch",
                     data: arrVendor,
@@ -4050,10 +4068,6 @@ function CloseForm() {
                         return false;
                     }
                 });
-            }
-            if (fieldid == "txtFilterParty") {
-                startwithfield = (startwithfield == "code" ? "name" : startwithfield == "search" ? "code" : "search");            
-                showInfoSnackbar("Search field changed to&ensp; <h4><code>'" + startwithfield + "'</code></h4>");
                 //~AutoList Filter Vendor
                 PaginatedAutocomplete({
                     inputId: "txtFilterParty",
@@ -4067,9 +4081,24 @@ function CloseForm() {
                     }
                 });
             }
+            if (/^itemName\[\d+\]$/.test(fieldname)) {
+                startwithfield = (startwithfield == "code" ? "name" : startwithfield == "search" ? "code" : "search");
+                if (startwithfield == "code") {
+                    TempAL.sort(function (a, b) {
+                        return a.code.localeCompare(b.code);
+                    });
+                } else {
+                    TempAL.sort(function (a, b) {
+                        return a.name.localeCompare(b.name);
+                    });
+                }
+                //showSuccessSnackbar("Alt + A from grid keydown method, Field : " + startwithfield);
+                showInfoSnackbar("Search field changed to&ensp; <h4><code>'" + startwithfield + "'</code></h4>");
+                ReLoadProductAutolists();
+            }
         }
         // autolistfilterwith = 1;
-        else if (event.altKey && (event.key == 'q')) {//Info about Autolist property
+        else if (event.altKey && (event.key == 'q' || event.key == 'Q')) {//Info about Autolist property
             var containinfo = autolistfilterwith ? "Start With" : "Contains";
             var searchcolumninfo = startwithfield;
 

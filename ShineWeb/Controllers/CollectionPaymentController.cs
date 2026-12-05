@@ -1,4 +1,5 @@
-﻿using ShineWeb.BuisnessLayer;
+﻿using DocumentFormat.OpenXml.Wordprocessing;
+using ShineWeb.BuisnessLayer;
 using ShineWeb.Models;
 using System;
 using System.Data;
@@ -35,6 +36,7 @@ namespace ShineWeb.Controllers
                 string ModPerm = dtPermission.Select("MenuName = 'Variant " + Name + "'", null).Length > 0 || UID == 1 ? "1" : "0";
                 string ViewPerm = dtPermission.Select("MenuName = 'View " + Name + "'", null).Length > 0 || UID == 1 ? "1" : "0";
                 string CanPerm = dtPermission.Select("MenuName = 'Cancel " + Name + "'", null).Length > 0 || UID == 1 ? "1" : "0";
+                string EnbBranch = UID == 1 ? "0" : dtPermission.Select("MenuID = 221", null).Length > 0 ? "1" : "0";
                 SingleMasterModel dam = new SingleMasterModel();
                 dam.FormName = Name;
                 dam.ID = TranID;
@@ -45,6 +47,7 @@ namespace ShineWeb.Controllers
                 dam.View = ViewPerm;
                 dam.Cancel = CanPerm;
                 dam.StatusID = WebCollSts;
+                dam.EnableBranch = EnbBranch;
                 return View(dam);
             }
         }
