@@ -1162,8 +1162,10 @@
     var ItemALEnterClicked = false;
     var itemorderby = '@Session["ItemOrderby"]';
 var EnableALStartWith = '@Session["ALSearchstartwith"]' == "1";
-var autolistfilterwith = EnableALStartWith;
-var startwithfield = itemorderby == "1" ? "code" : itemorderby == "2" ? "name" : "search";
+// var autolistfilterwith = EnableALStartWith;
+// var startwithfield = itemorderby == "1" ? "code" : itemorderby == "2" ? "name" : "search";
+var autolistfilterwith = '@Session["GridALSearchstartwith"]' == "1";// true - start with, false - contains
+var startwithfield = '@Session["GridItemOrderby"]' == "1" ? "code" : itemorderby == "2" ? "name" : "search";//Code , Name or search(code and name combained)
     GetColumnSettingsData(2, 39, 1, true);
 
     LoadBranchByRoles('#cmbBranch,#cmbFilterBranch');
@@ -1361,6 +1363,15 @@ var startwithfield = itemorderby == "1" ? "code" : itemorderby == "2" ? "name" :
                     }
                     TempAL.push(al);
                 });
+                if (GridALField == "code") {
+                    TempAL.sort(function (a, b) {
+                        return a.code.localeCompare(b.code);
+                    });
+                } else {
+                    TempAL.sort(function (a, b) {
+                        return a.name.localeCompare(b.name);
+                    });
+                }
             }
         });
     }
@@ -1722,7 +1733,7 @@ var startwithfield = itemorderby == "1" ? "code" : itemorderby == "2" ? "name" :
                 else {
                     $(this).find('td').css("background-color", "white");
                 }
-                if (TempBatchQty >= qty || trkInv == 0) {//
+                if (true) {//TempBatchQty >= qty || trkInv == 0
                     $(this).find("select").each(function (index) {
                         const fieldName = $(this).attr("name");
                         const fieldID = $(this).attr("id");
@@ -3317,9 +3328,10 @@ var startwithfield = itemorderby == "1" ? "code" : itemorderby == "2" ? "name" :
             event.preventDefault();
             var fieldid = event.target.id;
             var fieldname = event.target.name;
-            var infomessage = "Search mode changed to&ensp;" + (autolistfilterwith ? "<h4><code>Contains </code></h4>" : "<h4><code>Start with</code></h4>");
-            autolistfilterwith = !autolistfilterwith;
+            var infomessage = "";// "Search mode changed to&ensp;" + (autolistfilterwith ? "<h4><code>Contains </code></h4>" : "<h4><code>Start with</code></h4>");            
             if (fieldname == "ProdName") {
+                infomessage = "Search mode changed to&ensp;" + (autolistfilterwith ? "<h4><code>Contains </code></h4>" : "<h4><code>Start with</code></h4>");
+                autolistfilterwith = !autolistfilterwith;
                 showInfoSnackbar(infomessage);
                 const ProdALInputs = document.querySelectorAll('#tblProductData tbody input[name=ProdName]');
                 ProdALInputs.forEach((input) => {
@@ -3329,15 +3341,7 @@ var startwithfield = itemorderby == "1" ? "code" : itemorderby == "2" ? "name" :
                         data: TempAL,
                         startwitfieldname: startwithfield,
                         enablefilterstartwith: autolistfilterwith,
-                        onSelect: function (item) {
-                            //ItemALEnterClicked = true;
-                            //$("#" + FID).val(item.code);
-                            //$("#clrdivs").html("");
-                            //var CustID = $("#txtCustomerID").val() != "" ? $("#txtCustomerID").val() : 0;
-                            //setTimeout(() => {
-                            //    GetData(4, item.code, CustID, null, $("#cmbPriceType").val());
-                            //}, 0)
-
+                        onSelect: function (item) {                          
                             ItemALEnterClicked = true;
                             $("#" + FID).val(item.code);
                             $("#txtTempABS").val(item.ABS + item.Location);
@@ -3353,8 +3357,9 @@ var startwithfield = itemorderby == "1" ? "code" : itemorderby == "2" ? "name" :
             event.preventDefault();
             var fieldid = event.target.id;
             var fieldname = event.target.name;
-            startwithfield = (startwithfield == "code" ? "name" : startwithfield == "search" ? "code" : "search");
+
             if (fieldname == "ProdName") {
+                startwithfield = (startwithfield == "code" ? "name" : startwithfield == "search" ? "code" : "search");
                 showInfoSnackbar("Search field changed to&ensp; <h4><code>'" + startwithfield + "'</code></h4>");
                 if (startwithfield == "code") {
                     TempAL.sort(function (a, b) {
@@ -3373,14 +3378,7 @@ var startwithfield = itemorderby == "1" ? "code" : itemorderby == "2" ? "name" :
                         data: TempAL,
                         startwitfieldname: startwithfield,
                         enablefilterstartwith: autolistfilterwith,
-                        onSelect: function (item) {
-                            //ItemALEnterClicked = true;
-                            //$("#" + FID).val(item.code);
-                            //$("#clrdivs").html("");
-                            //var CustID = $("#txtCustomerID").val() != "" ? $("#txtCustomerID").val() : 0;
-                            //setTimeout(() => {
-                            //    GetData(4, item.code, CustID, null, $("#cmbPriceType").val());
-                            //}, 0)
+                        onSelect: function (item) {                            
                             ItemALEnterClicked = true;
                             $("#" + FID).val(item.code);
                             $("#txtTempABS").val(item.ABS + item.Location);
