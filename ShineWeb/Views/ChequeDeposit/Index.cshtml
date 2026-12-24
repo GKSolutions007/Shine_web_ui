@@ -702,8 +702,12 @@
         scrollY: "250px",
         scrollX: true,
         scrollCollapse: true,
-        "columnDefs": [{ "targets": [0,1,2,3], "visible": false, searchable: false, filter: false, ordering: false },
-            { "targets": [4], ordering: false },{ "targets": [4, 5], "class": "text-center" }, { "targets": [7], "class": "text-right" }, { "targets": [6], width: "20%" }],
+        "columnDefs": [{ "targets": [0, 1, 2, 3], "visible": false, searchable: false, filter: false, ordering: false },
+            { "targets": [4], ordering: false }, { "targets": [4, 5], "class": "text-center", "width": "2%" },
+            { "targets": [6], width: "20%" },
+            { "targets": [7, 9], "class": "text-right", "width": "8%" },
+            { "targets": [8], "class": "text-left", "width": "8%" },
+            { "targets": [10], "class": "text-left", "width": "15%" }],
         rowCallback: function (row, data, index) {
             var chqDate = new Date(data[8]);
             chqDate.setHours(0, 0, 0, 0);
@@ -791,13 +795,17 @@ var startwithfield = itemorderby == "1" ? "code" : itemorderby == "2" ? "name" :
     var prodids = 0;
     var defbank = "", defIfsc = "";
     //~Preload Data
-    function GetData(nMode, strID = null) {
+function GetData(nMode, strID = null) {
+    var dt = $("#dtpAsonDate").val();
+    if (nMode == 2) {
+        dt = $("#dtpAsonDate").val() >= $("#dtpDate").val() ? $("#dtpDate").val() : $("#dtpAsonDate").val();
+    }
         $.ajax({
             url: Aurl + "chequedeposit/get",
             type: 'get',
             contentType: 'json',
             data: {
-                Mode: nMode, TransID: nDocprefix, ID: strID, ToDate: $("#dtpAsonDate").val(), ShowBounce: $("#chkShowBounceOnly").is(":checked") ? 1 : 0
+                Mode: nMode, TransID: nDocprefix, ID: strID, ToDate: dt, ShowBounce: $("#chkShowBounceOnly").is(":checked") ? 1 : 0
             },
             xhrFields: {
                 withCredentials: true
@@ -956,6 +964,16 @@ var startwithfield = itemorderby == "1" ? "code" : itemorderby == "2" ? "name" :
         }
     });
     $("#btnCheqDepositFilter").click(function () {
+        var accid = $("#cmbAccountNoID").val();
+        GetData(2, accid);
+    });
+    $('#btnSubmitdtpDateSelect').click(function (e) {
+        setTimeout(() => { 
+            var accid = $("#cmbAccountNoID").val();
+            GetData(2, accid);
+        }, 200);
+    });
+    $("#dtpDate").change(function (e) {
         var accid = $("#cmbAccountNoID").val();
         GetData(2, accid);
     });

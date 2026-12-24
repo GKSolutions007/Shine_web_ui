@@ -21,7 +21,7 @@ namespace ShineWeb.Controllers
         // GET: Login
         public ActionResult Index(string Msg = null)
         {
-            //string plain = "546,547";// "Van Loading Slip,Create Van Loading Slip,View Van Loading Slip";
+            //string plain = "Settlement,Create Settlement,Cancel Settlement,View Settlement";// "Van Loading Slip,Create Van Loading Slip,View Van Loading Slip";
             //string[] strplain = plain.Split(',');
             //string EncVal = "";
             //for (int i = 0; strplain.Length > i; i++)

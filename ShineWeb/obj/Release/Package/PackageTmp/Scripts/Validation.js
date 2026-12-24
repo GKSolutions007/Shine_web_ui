@@ -645,11 +645,13 @@ function showInfoSnackbar(message) {
     }, 3000);
 }
 function setDate(FieldID, Type) {
+    console.log(" FieldID ", FieldID);
     var FilterDates = localStorage.getItem("FilterDatelist");
     var DateDatas = JSON.parse(FilterDates);
     var DateFilterData = DateDatas.filter(fd => fd.ID == (Type == 6 || Type == 7 ? 3 : Type == 2 ? 2 : Type == 4 ? 4 : 1));//Current Date
     if (DateFilterData) {
         $.each(DateFilterData, function (i, items) {
+            console.log(" FieldID ", FieldID, DateFilterData);
             $("#" + FieldID).attr("max", items.MaxDate.substring(0, 10));
             $("#" + FieldID).attr("min", items.MinDate.substring(0, 10));
             if (FieldID.includes("From")) {
@@ -782,6 +784,51 @@ document.addEventListener("keydown", function (event) {
         var IsVisible = $("#btnClose").is(":visible");
         if (!IsEnable && IsVisible)
             $("#btnClose").click();
+    }
+    if (event.ctrlKey && event.key.toLowerCase() === 'i') {
+        event.preventDefault();
+        if (!checkAddEditPermission(223)) {
+            showErrorSnackbar(
+                `You don't have permission for &ensp;<h4><code>Invoice</code></h4>`
+            );
+            return;
+        }    
+        var permsLocName = ReturnMenuLocationName(223);
+        var RedirectLocName = permsLocName || "Invoice";
+        window.open(
+            RedirectLocName + '?name=KUGYxS%2bKhoQB3%2fYrx1I0cQ%3d%3d&strFormID=jJOtHsRVwYECOhoiBc69dA%3d%3d&TypeID=jJOtHsRVwYECOhoiBc69dA%3d%3d&TranID=jJOtHsRVwYECOhoiBc69dA%3d%3d',
+            '_blank'
+        );
+    }
+    if (event.ctrlKey && event.key.toLowerCase() === 'r') {
+        event.preventDefault();
+        if (!checkAddEditPermission(247)) {
+            showErrorSnackbar(
+                `You don't have permission for &ensp;<h4><code>Collection</code></h4>`
+            );
+            return;
+        }
+        var permsLocName = ReturnMenuLocationName(247);
+        var RedirectLocName = permsLocName || "CollectionPayment";
+        window.open(
+            RedirectLocName + '?name=V5BIclDO7YSWXMUYe9qSUbB92jlocOM14lUepH77xc4%3D&strFormID=NyU15GCpL%2FZR9n8fK57WAg%3D%3D&TypeID=jJOtHsRVwYECOhoiBc69dA%3D%3D&TranID=jJOtHsRVwYECOhoiBc69dA%3D%3D',
+            '_blank'
+        );
+    }
+    if (event.ctrlKey && event.key.toLowerCase() === 'y') {
+        event.preventDefault();
+        if (!checkAddEditPermission(242)) {
+            showErrorSnackbar(
+                `You don't have permission for &ensp;<h4><code>Collection</code></h4>`
+            );
+            return;
+        }
+        var permsLocName = ReturnMenuLocationName(242);
+        var RedirectLocName = permsLocName || "CollectionPayment";
+        window.open(
+            RedirectLocName + '?name=w3tjkQAA1vr%2BSnaRJEKUVw%3D%3D&strFormID=IXL1NOfIxouMMmMKvHxKbA%3D%3D&TypeID=jJOtHsRVwYECOhoiBc69dA%3D%3D&TranID=jJOtHsRVwYECOhoiBc69dA%3D%3D',
+            '_blank'
+        );
     }
     if (event.key === "F10") {
         event.preventDefault();
