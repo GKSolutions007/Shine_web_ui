@@ -1,0 +1,420 @@
+﻿
+@{
+    ViewBag.Title = "Product Group and Mapping";
+    Layout = "~/Views/Shared/_LayoutBT5.cshtml";
+}
+
+<link href="~/Content/5.3.8/bootstrap.min.css" rel="stylesheet" />
+<link href="~/Content/navbar.css" rel="stylesheet" />
+<link rel="stylesheet" href="~/Content/jquery-ui.css">
+<link href="~/Content/dataTables.dataTables.2.2.2.css" rel="stylesheet" />
+@*<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">*@
+<link href="~/Content/font-awesome.4.7.0.min.css" rel="stylesheet" />
+
+<script src="~/Scripts/5.3.8/bootstrap.min.js"></script>
+<script src="~/Scripts/jquery-3.7.1.js"></script>
+<script src="~/Scripts/jquery-ui.js"></script>
+<script src="~/Scripts/Validation.js"></script>
+<script src="~/Scripts/jquery-ui.js"></script>
+<script src="~/Scripts/datatable.js"></script>
+<script src="~/Scripts/dataTables.2.2.2.js"></script>
+<script src="~/Scripts/js/refreshtoken.js"></script>
+<link rel="stylesheet" href="~/Content/index.css">
+<script src="~/Scripts/multiselect/GKBSmultiselectiondropdown.js"></script>
+<script src="~/Autocomplete/GKBSautocomplete.js"></script>
+
+
+<style>
+    .pg-modal-head {
+        background: #5b4b8a;
+    }
+
+    #tblView thead th {
+        background: #6f5aa8;
+        color: #fff;
+        font-size: 12px;
+        text-align: center;
+    }
+
+    #tblView tbody td {
+        font-size: 12px;
+    }
+
+    .pg-tab {
+        width: 180px;
+        padding: 6px 0;
+        font-size: 14px;
+        font-weight: 600;
+        color: #0d2461;
+        border: 1px solid;
+        border-radius: 8px 8px 0 0; /* round top corners only */
+    }
+    .tab-view {
+        background: #a6c1f0;
+        border-color: #4a7fd6;
+    }
+
+    #tblProductMapping tbody tr.dup > td {
+        color: red !important;
+    }
+
+        .pg-tab.active {
+            opacity: 1; /* shows which one is selected */
+        }
+
+    .tab-add {
+        background: #fbbf90;
+        border-color: #e8833a;
+    }
+    .mda-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding-top: 6px;
+    }
+
+    .mda-header-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #4361ee, #3145c4);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .mda-header h4 {
+        font-size: 16px !important;
+        font-weight: 600;
+        color: #2b2d42;
+    }
+
+    /* table header */
+    .dt-scroll-head th {
+        background: #4361ee !important;
+        color: #fff !important;
+        font-size: 12px;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    /* table rows, same as your location page */
+    #tblProductMapping tbody td {
+        font-size: 13px;
+        vertical-align: middle;
+    }
+
+    #tblProductMapping tbody tr:nth-child(odd) > td {
+        background-color: #fcecec !important;
+    }
+
+    #tblProductMapping tbody tr:nth-child(even) > td {
+        background-color: #f4f6fb !important;
+    }
+
+    #tblProductMapping tbody tr:hover > td {
+        background-color: #dfe4ff !important;
+    }
+    .pg-line {
+        display: block !important;
+        border: 0 !important;
+        border-top: 1px solid #ccc !important;
+        opacity: 1 !important;
+        margin: 8px 0 !important;
+    }
+</style>
+
+
+<div class="modal fade" id="modalItems" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header pg-modal-head">
+                <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <table class="table table-bordered table-sm" id="tblView" width="100%">
+                    <thead>
+                        <tr>
+                            <th><input type="checkbox" id="chkAllView" /></th>
+                            <th>#</th>
+                            <th>Code</th>
+                            <th>Name</th>
+                            <th>Mfr Name</th>
+                            <th>Brand</th>
+                            <th>Category</th>
+                        </tr>
+                    </thead>
+                </table>
+            </div>
+            <div class="modal-footer bg-info">
+                <button type="button" class="btn btn-success btn-sm" id="btnAccept"><i class="fa fa-save"></i> Accept</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal"><i class="fa fa-times-circle"></i> Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+<body>
+    <div class="mda-top-row">
+        <div class="mda-header">
+            <span class="mda-header-icon"><i class="fa fa-map-marker-alt"></i></span>
+            <h4 class="mb-0" id="MainHeading">Product Group and Mapping</h4>
+        </div>
+    </div>
+
+    <div style="border-top: 1px solid #ccc; margin: 8px 0; clear: both;"></div>
+    <div class="toastBox"></div>
+
+
+    <div id="dvMainTable">
+        <div class="row g-3">
+
+            <!-- Left side: group + filters -->
+            <div class="col-lg-3 col-md-4">
+                <label for="txtProductGroup" class="fw-bold mb-1">Product Group Name :</label>
+                <input type="text" class="form-control mb-3" id="txtProductGroup" maxlength="50" autocomplete="off" />
+
+                <div class="card">
+                    <div class="card-header text-center fw-bold">Filters</div>
+                    <div class="card-body p-2">
+                        <label class="fw-bold mb-1" for="txtManufName">Manufacturer :</label>
+                        <span class="form-label d-block mb-2">
+                            <input type="text" class="form-control" id="txtManufName" />
+                        </span>
+
+                        <label class="fw-bold mb-1" for="txtBrand">Brand :</label>
+                        <span class="form-label d-block mb-2">
+                            <input type="text" class="form-control" id="txtBrand" />
+                        </span>
+
+                        <label class="fw-bold mb-1" for="txtCategory">Category :</label>
+                        <span class="form-label d-block mb-2">
+                            <input type="text" class="form-control" id="txtCategory" />
+                        </span>
+
+                        <label class="fw-bold mb-1" for="txtProduct">Product :</label>
+                        <span class="form-label d-block mb-2">
+                            <input type="text" class="form-control" id="txtProduct" />
+                        </span>
+
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-danger flex-fill" id="btnReset">Reset</button>
+                            <button type="button" class="btn btn-success flex-fill" id="btnLoad">Load</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right side: tabs + table -->
+            <div class="col-lg-9 col-md-8">
+                <div class="d-flex gap-2 ms-5 mb-2">
+                    <button type="button" class="pg-tab tab-add active" data-mode="add">Add Items</button>
+                    <button type="button" class="pg-tab tab-view" data-mode="view">View Items</button>
+                </div>
+
+                <table class="table table-bordered" id="tblProductMapping" width="100%">
+                    <thead>
+                        <tr>
+                            <th><input type="checkbox" class="chkAll" /></th>
+                            <th>Code</th>
+                            <th>Name</th>
+                            <th>Mfr Name</th>
+                            <th>Brand</th>
+                            <th>Category</th>
+                        </tr>
+                    </thead>
+                </table>
+                <div class="text-end mt-2">
+                    <button type="button" class="btn btn-save-style" id="btnSave">Save</button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</body>
+
+<script>
+    var Aurl = '@Session["APIurl"]';
+var itemorderby = '@Session["ItemOrderby"]';
+var autolistfilterwith = '@Session["ALSearchstartwith"]' == "1";
+var startwithfield = itemorderby == "1" ? "code" : itemorderby == "2" ? "name" : "search";
+var arrManuf = [], arrBrand = [], arrCategory = [], arrProduct = [];
+
+
+var text = $.fn.dataTable.render.text();
+var TableProducts = $('#tblProductMapping').DataTable({
+    paging: false, ordering: false, info: false,
+    scrollY: "350px", scrollX: true, scrollCollapse: true,
+    data: [],
+    columns: [
+        { data: "ProductID", width: "40px", className: "text-center", render: function (id) { return '<input type="checkbox" class="chkItem" value="' + parseInt(id, 10) + '">'; } },
+        { data: "Code", width: "12%", render: text, defaultContent: "" },
+        { data: "Name", width: "40%", render: text, defaultContent: "" },
+        { data: "MfrName", width: "20%", render: text, defaultContent: "" },
+        { data: "Brand", width: "13%", render: text, defaultContent: "" },
+        { data: "Category", width: "13%", render: text, defaultContent: "" }
+    ]
+});
+
+    $(document).on('click', '.chkAll', function () {
+        TableProducts.rows({ search: 'applied' }).nodes().to$()
+            .find('.chkItem').prop('checked', this.checked).trigger('change');
+    });
+
+    // after Load, Add or search, untick the header box
+    TableProducts.on('draw', function () {
+        $('.chkAll').prop('checked', false);
+    });
+
+    var selectedItems = []; 
+    var tickedIds = new Set();
+
+    $('#dvMainTable').on('change', '.chkItem', function () {
+        if (this.checked) tickedIds.add(this.value);
+        else tickedIds.delete(this.value);
+    });
+
+    function restoreTicks() {
+        TableProducts.rows().every(function () {
+            $(this.node()).find('.chkItem')
+                .prop('checked', tickedIds.has(String(this.data().ProductID)));
+        });
+    }
+
+    TableProducts.on('draw', restoreTicks);
+    $('#modalItems').on('shown.bs.modal hidden.bs.modal', restoreTicks);
+    var viewModal = new bootstrap.Modal(document.getElementById('modalItems'));
+
+    $('.tab-add').click(function () {
+        var ticked = [], hasDup = false;
+
+        TableProducts.rows().every(function () {
+            var tr = $(this.node()), item = this.data();
+            tr.removeClass('dup');
+            if (!tr.find('.chkItem').is(':checked')) return;
+
+            if (selectedItems.some(s => s.ProductID == item.ProductID)) {
+                tr.addClass('dup');
+                hasDup = true;
+            }
+            ticked.push(item);
+        });
+
+        if (ticked.length == 0) { showErrorSnackbar("Select at least one product"); return; }
+        if (hasDup) { showErrorSnackbar("Product already selected"); return; }
+
+        selectedItems = selectedItems.concat(ticked);
+        tickedIds.clear();
+        TableProducts.clear().draw();
+        showSuccessSnackbar(ticked.length + " item(s) added");
+    });
+
+    var tblView = $('#tblView').DataTable({
+        paging: false, ordering: false, info: false, autoWidth: false,
+        columns: [
+            { data: "ProductID", render: function (id) { return '<input type="checkbox" class="chkView" value="' + parseInt(id, 10) + '">'; } },
+            { data: null, render: function (d, type, row, meta) { return meta.row + 1; } },
+            { data: "Code", render: text, defaultContent: "" },
+            { data: "Name", render: text, defaultContent: "" },
+            { data: "MfrName", render: text, defaultContent: "" },
+            { data: "Brand", render: text, defaultContent: "" },
+            { data: "Category", render: text, defaultContent: "" }
+        ]
+    });
+
+    $('.tab-view').click(function () {
+        if (selectedItems.length == 0) { showErrorSnackbar("No items added"); return; }
+
+        tblView.search('').clear().rows.add(selectedItems).draw();
+        tblView.$('.chkView').prop('checked', true);
+        $('#chkAllView').prop('checked', true);
+        viewModal.show();
+    });
+
+    $('#chkAllView').click(function () {
+        tblView.$('.chkView').prop('checked', this.checked);
+    });
+
+    $('#btnAccept').click(function () {
+        var keep = tblView.$('.chkView:checked').map(function () { return this.value; }).get();
+        selectedItems = selectedItems.filter(s => keep.indexOf(String(s.ProductID)) !== -1);
+        viewModal.hide();
+    });
+
+
+    function SetMultiSelect(inputId, list) {
+        GKBSPaginatedMultiSelect({
+            inputId: inputId,
+            data: list,
+            onSelect: function (items) { }
+        });
+    }
+
+    $.ajax({
+        url: Aurl + "discountscheme/get",
+        type: 'get',
+        data: { Mode: 1, Name: null },
+        xhrFields: { withCredentials: true },
+        success: function (data) {
+            var lists = { 1: arrManuf, 2: arrBrand, 3: arrCategory, 4: arrProduct };
+            $.each(data, function (i, items) {
+                if (lists[items.FType]) {
+                    lists[items.FType].push({ label: items.Name, value: items.ID });
+                }
+            });
+            SetMultiSelect("txtManufName", arrManuf);
+            SetMultiSelect("txtBrand", arrBrand);
+            SetMultiSelect("txtCategory", arrCategory);
+            SetMultiSelect("txtProduct", arrProduct);
+        }
+    });
+
+    var productGroupID = 0;
+
+    $.ajax({
+        url: Aurl + "productgroup/get",
+        type: 'get',
+        xhrFields: { withCredentials: true },
+        success: function (data) {
+            var arrGroup = $.map(data || [], function (g) {
+                return { id: g.ID, name: g.Name, label: g.Name };
+            });
+
+            PaginatedAutocomplete({
+                inputId: "txtProductGroup",
+                data: arrGroup,
+                startwitfieldname: "name",
+                enablefilterstartwith: autolistfilterwith,
+                onSelect: function (item) { productGroupID = item.id; }
+            });
+        }
+    });
+
+    $('#txtProductGroup').on('input', function () { productGroupID = 0; });
+
+    function selectedIds(inputId) {
+        return getMultiSelectValues(inputId).map(function (i) { return i.value; }).join(',');
+    }
+
+    $('#btnLoad').click(function () {
+        $.ajax({
+            url: Aurl + "productgroup/getitems",
+            type: 'get',
+            data: {
+                MfrID: selectedIds("txtManufName"),
+                BrandID: selectedIds("txtBrand"),
+                CategoryID: selectedIds("txtCategory"),
+                ProductID: selectedIds("txtProduct")
+            },
+            xhrFields: { withCredentials: true },
+            success: function (rows) {
+                rows = rows || [];
+                TableProducts.search('').clear().rows.add(rows).draw();
+                if (rows.length == 0) showErrorSnackbar("No data found");
+            }
+        });
+    });
+
+    $('#btnReset').click(function () { location.reload(); });
+</script>
+
