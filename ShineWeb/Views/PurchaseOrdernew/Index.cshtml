@@ -6,10 +6,8 @@
 
 <link href="~/Content/navbar.css" rel="stylesheet" />
 <link href="~/Content/buttonTop.css" rel="stylesheet" />
-
 <link href="~/datatable/1.13.6/dataTables.bootstrap5.min.css" rel="stylesheet" />
 <link href="~/GKBS_Grid/css/gridui.css" rel="stylesheet" />
-
 
 <script src="~/Scripts/jquery-1.11.1.min.js"></script>
 <script src="~/Scripts/jquery-3.7.1.min.js"></script>
@@ -1161,6 +1159,7 @@
                             <td colspan="12">
                                 <label hidden id="lblBatchProdID"></label>
                                 <label hidden id="lblBatchRowID"></label>
+                                <label><code style="font-size:12px;font-weight:600">Customer Stock Request : </code>&ensp;</label>
                                 <label style="font-weight:500;" id="lblBatchItemName">Selected item name</label>
                                 <input type="hidden" id="txtItemRowIndex" />
                             </td>
@@ -1471,13 +1470,13 @@
             this.api().columns.adjust();
         }
     });
-    
+
     document.getElementById('myModalfg')
         .addEventListener('shown.bs.modal', function () {
             if (TableBatch) TableBatch.columns.adjust().draw();
 
         });
-   
+
     var ProductTable = $('#tblProductData').DataTable({
         paging: false,
         searching: false,
@@ -1503,6 +1502,10 @@ var EnableALStartWith = '@Session["ALSearchstartwith"]' == "1";
     var isTaxEditable = '@Session["TaxEditable"]';
     var autolistfilterwith = EnableALStartWith;
     var startwithfield = itemorderby == "1" ? "code" : itemorderby == "2" ? "name" : "search";
+
+var GridALFilterwith =  '@Session["GridALSearchstartwith"]' == "1";;// true - start with, false - contains
+    var GridALField = '@Session["GridItemOrderby"]' == "1" ? "code" : itemorderby == "2" ? "name" : "search";//Code , Name or search(code and name combained)
+
     var F8RowIndex = -1, F8ItemID = '';
     Shortcutkeysformname = "PurchaseOrder";
     //
@@ -1520,7 +1523,7 @@ var EnableALStartWith = '@Session["ALSearchstartwith"]' == "1";
         modal.hide();
     });
 var ModalState = false;
-    
+
     var modalCSR = {
         show: function () {
             document.getElementById('myModalCSR').style.display = 'block';
@@ -1754,6 +1757,16 @@ $(document).on('click', '#btnCSRBatchClose', function(e) {
                             }
                             TempAL.push(al);
                         });
+                        GridALField = (GridALField == "code" ? "name" : GridALField == "search" ? "code" : "search");
+                        if (GridALField == "code") {
+                            TempAL.sort(function (a, b) {
+                                return a.code.localeCompare(b.code);
+                            });
+                        } else {
+                            TempAL.sort(function (a, b) {
+                                return a.name.localeCompare(b.name);
+    });
+}
                         if (ItemALTheme == 1) {
                             PaginatedAutocomplete({
                                 inputId: "txtHProds",// "txtProdName",
@@ -1860,7 +1873,7 @@ $(document).on('click', '#btnCSRBatchClose', function(e) {
             success: function (data) {
                 console.log("gridrow", gridrow, "data ", data, "ROW index ", rowindex);
                 $.each(data, function (i, items) {
-                    
+
                     var UOMName = UOMType == 1 ? items.BaseUOMName : items.PurchaseUomName;
                     var UOMID = UOMType == 1 ? parseInt(items.BaseUomID) : parseInt(items.PurchaseUomID);
                     var UOMCF = UOMType == 1 ? parseInt(items.BaseCR) : parseInt(items.PurchaseCR);
@@ -1936,7 +1949,7 @@ function SetAutlistforFields() {
             data: arrVendor,
             startwitfieldname: startwithfield,
             enablefilterstartwith: autolistfilterwith,
-            onSelect: function (item) {                
+            onSelect: function (item) {
                 $("#txtFilterParty").val(item.name);
             }
         });
@@ -1993,7 +2006,7 @@ function SetAutlistforFields() {
                 return IsValid;
             }
         }
-       
+
         if (IsValid) {
             var UOMType = $("#cmbUOMType").val();
             $.ajax({
@@ -2007,7 +2020,7 @@ function SetAutlistforFields() {
                 xhrFields: {
                     withCredentials: true
                 },
-                success: function (data) {                    
+                success: function (data) {
                     G.clearAllRows();
                     if (data.length == 0) {
                         showErrorSnackbar("No Items found");
@@ -2020,10 +2033,10 @@ function SetAutlistforFields() {
                             Name: itemsProd.UomName,
                             ConvRate: itemsProd.ConvValue
                         }];
-                        const t = taxById(itemsProd.TaxID) || taxOf(itemsProd.TaxPern);   
+                        const t = taxById(itemsProd.TaxID) || taxOf(itemsProd.TaxPern);
                         G.patch(nRowIndex, {
                             itemName: itemsProd.Name, code: itemsProd.Code, productID: +itemsProd.ProdID || 0, mrp: +itemsProd.MRP || 0, stock: parseFloat(itemsProd.ActualQty).toFixed(DecVal),
-                            ApponMRPCum: itemsProd.CumMRPonTax, MRPonTaxAmt: itemsProd.MRPonTax, 
+                            ApponMRPCum: itemsProd.CumMRPonTax, MRPonTaxAmt: itemsProd.MRPonTax,
                             priceExcl: +itemsProd.ExclPrice || 0,
                             qty: +itemsProd.Qty || 0,
                             _uoms: uomforselprod, uomID: +itemsProd.UOMID || 0,          // item's own UOM list + its default UOM -> dropdown is rebound in the row
@@ -2051,7 +2064,7 @@ function SetAutlistforFields() {
                 modalCSR.hide();
                 TableCustomerStockReq.draw().clear(); TableCustomerStockReq.draw().clear();
                 if (data.Table1.length > 0) {
-                    modalCSR.show();                    
+                    modalCSR.show();
                     var CSRQty = data.Table;
                     var CSRData = data.Table1;
                     $("#lblBatchItemName").text(CSRQty[0].Name + " - Total Qty : " + CSRQty[0].CSRQty);
@@ -2112,7 +2125,7 @@ function SetAutlistforFields() {
                         }
                     });
                     TableCustomerStockReq = $('#tblCustomerStockReq').DataTable();
-                   
+
                     TableCustomerStockReq.columns.adjust().draw();
                 }
             }
@@ -2273,12 +2286,12 @@ function SetAutlistforFields() {
     document.addEventListener('wheel', function (e) {
         if (e.target && e.target.type === 'number' && document.activeElement === e.target) e.preventDefault();
     }, { passive: false, capture: true });
-    
+
     function Scrolltoid(id) {
         //window.scrollTo(id[0].offsetLeft, id[0].offsetTop);
         window.scrollTo({ left: 0, top: document.body.scrollHeight, behavior: "smooth" });
     }
-    
+
     function ApplyRoundoff_old(dAmt) {
         var Value = 0;
         if (ConfigRoundtype == 1) {//nearest
@@ -2300,8 +2313,8 @@ function SetAutlistforFields() {
     }
     // manualRoundOff : pass a number only when the user typed in txtRoundOff, otherwise round off is auto calculated
     function RecalcFooterTotals(manualRoundOff) {
-        var GridNet = parseFloat(document.getElementById('lblPTNet').getAttribute('lbltag')) || 0;       
-        var Base = GridNet;        
+        var GridNet = parseFloat(document.getElementById('lblPTNet').getAttribute('lbltag')) || 0;
+        var Base = GridNet;
         var Total = Base;
         var RoundNetAmt, Roundoff;
         if (manualRoundOff !== undefined) {
@@ -2345,7 +2358,7 @@ function SetAutlistforFields() {
         }
     });
 
-    
+
     $('#btnTEdit').click(function (e) {
         var Did = $("#txtID").val();
         var Currsts = $("#txtStatus").val();
@@ -2734,7 +2747,7 @@ function SetAutlistforFields() {
         }
         $("#tblProductData tbody tr").find("label[name='TaxAmt']").attr("lbltag", 0).text("0.00");
 
-        if (nTransMode == 1) {           
+        if (nTransMode == 1) {
             setTimeout(() => {
                 var DocDate = $("#dtpDate").val();
                 var Branch = $("#cmbBranch").val();
@@ -2840,7 +2853,7 @@ function SetAutlistforFields() {
                     "NetAmt": itemrow.net,
                     "Serial": nSerial
                 }
-                
+
                 ProductArray.push(listProds);
                 nSerial++;
             }
@@ -2910,7 +2923,7 @@ function SetAutlistforFields() {
                                     if (window.opener && !window.opener.closed) {
                                         window.opener.postMessage({
                                             source: "PurchaseOrder",
-                                            id: items.ID,   // adjust to your actual field names      
+                                            id: items.ID,   // adjust to your actual field names
                                             printinfo: {
                                                 "DocumentID": items.ID,
                                                 "TransID": PrintTransID,
@@ -2946,7 +2959,7 @@ function SetAutlistforFields() {
             SaveData();
         }
     });
-   
+
         var Url = '@Session["url"].ToString()';
 $("#openproduct").click(function (e) {
     var nProd = $("#txtHProdID").val() != "" ? $("#txtHProdID").val() : 0;
@@ -2981,7 +2994,7 @@ $("#openproduct").click(function (e) {
 
     });
 
-   
+
     //setLoadButtonLoading(true);
     function setLoadButtonLoading(isLoading) {
         var $btn = $('#btnFilter');
@@ -3487,7 +3500,7 @@ $("#openproduct").click(function (e) {
             g.rows.forEach((r, i) => {
                 const id = 'itemName_' + i; if (!byId(id)) return;                  // column hidden -> nothing to bind
                 acInst.push(PaginatedAutocomplete({
-                    inputId: id, data: TempAL, startwitfieldname: startwithfield, enablefilterstartwith: autolistfilterwith,//AC.startsWith,
+                    inputId: id, data: TempAL, startwitfieldname: GridALField, enablefilterstartwith: GridALFilterwith,//startwithfield , autolistfilterwith
                     onSelect: item => {
                         $('#' + id).val(item.name);                                   // show the NAME (library puts the code by default)
                         var CustID = $("#txtCustomerID").val() != "" ? $("#txtCustomerID").val() : 0;
@@ -3897,8 +3910,9 @@ $("#openproduct").click(function (e) {
             event.preventDefault();
             var fieldid = event.target.id;
             var fieldname = event.target.name;
-            var infomessage = "Search mode changed to&ensp;" + (autolistfilterwith ? "<h4><code>Contains </code></h4>" : "<h4><code>Start with</code></h4>");
+            var infomessage = "";// "Search mode changed to&ensp;" + (autolistfilterwith ? "<h4><code>Contains </code></h4>" : "<h4><code>Start with</code></h4>");
             if (fieldid == "txtSearch" || fieldid == "txtFilterParty") {
+                infomessage = "Search mode changed to&ensp;" + (autolistfilterwith ? "<h4><code>Contains </code></h4>" : "<h4><code>Start with</code></h4>");
                 autolistfilterwith = !autolistfilterwith;
                 showInfoSnackbar(infomessage);
                 PaginatedAutocomplete({
@@ -3925,7 +3939,8 @@ $("#openproduct").click(function (e) {
                 });
             }
             if (/^itemName\[\d+\]$/.test(fieldname)) {
-                autolistfilterwith = !autolistfilterwith;
+                infomessage = "Search mode changed to&ensp;" + (GridALFilterwith ? "<h4><code>Contains </code></h4>" : "<h4><code>Start with</code></h4>");
+                GridALFilterwith = !GridALFilterwith;
                 showInfoSnackbar(infomessage);
                 ReLoadProductAutolists();
             }
@@ -3961,8 +3976,8 @@ $("#openproduct").click(function (e) {
                 });
             }
             if (/^itemName\[\d+\]$/.test(fieldname)) {
-                startwithfield = (startwithfield == "code" ? "name" : startwithfield == "search" ? "code" : "search");
-                if (startwithfield == "code") {
+                GridALField = (GridALField == "code" ? "name" : GridALField == "search" ? "code" : "search");
+                if (GridALField == "code") {
                     TempAL.sort(function (a, b) {
                         return a.code.localeCompare(b.code);
                     });
@@ -3972,15 +3987,26 @@ $("#openproduct").click(function (e) {
                     });
                 }
                 //showSuccessSnackbar("Alt + A from grid keydown method, Field : " + startwithfield);
-                showInfoSnackbar("Search field changed to&ensp; <h4><code>'" + startwithfield + "'</code></h4>");
+                showInfoSnackbar("Search field changed to&ensp; <h4><code>'" + GridALField + "'</code></h4>");
                 ReLoadProductAutolists();
             }
         }
         // autolistfilterwith = 1;
         else if (event.altKey && (event.key == 'q' || event.key == 'Q')) {//Info about Autolist property
-            var containinfo = autolistfilterwith ? "Start With" : "Contains";
-            var searchcolumninfo = startwithfield;
+            event.preventDefault();
+            var fieldid = event.target.id;
+            var fieldname = event.target.name;
 
+            var containinfo = true;// autolistfilterwith ? "Start With" : "Contains";
+            var searchcolumninfo = "";// startwithfield;
+            if (/^itemName\[\d+\]$/.test(fieldname)) {
+                containinfo = GridALFilterwith ? "Start With" : "Contains";
+                searchcolumninfo = GridALField;
+            }
+            else {
+                containinfo = autolistfilterwith ? "Start With" : "Contains";
+                searchcolumninfo = startwithfield;
+            }
             var alinfo = `
 <div class="p-3" style="min-width:360px;">
     <!-- Search Mode -->

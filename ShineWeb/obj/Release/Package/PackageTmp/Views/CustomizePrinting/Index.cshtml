@@ -1410,8 +1410,11 @@
                     <li class="nav-item">
                         <a class="nav-link" data-bs-toggle="tab" href="#FieldsDetails" style="color:black !important" id="tbfields"><b>Fields</b></a>
                     </li>
+                    <li>
+                        <label class="mt-2 ms-2 fs-4" style="font-weight:600" id="lblSelectTransName"></label>
+                    </li>
                 </ul>
-
+                
                 <div class="tab-content" style="color:black">
 
                     <!-- Profile Details Tab -->
@@ -1454,18 +1457,6 @@
                                     <button id="btnSave">Save</button>
                                 </div>
                             </div>
-
-                            <div class="section">
-                                <span class="form-label">
-                                    <input class="form-control FormclrField" type="text" id="txtPreviewDocID">
-                                    <label class="labelup">Doc ID</label>
-                                </span>
-                                <div style="color:red;padding-top:5px;padding-left:5px;" id="divPreviewDocID" class="clrdivs"></div>
-                                <div class="button-group">
-                                    <button id="btnPCPreview">Preview</button>
-                                </div>
-                            </div>
-
                             <div class="section">
                                 <span class="form-label">
                                     <input class="form-control FormclrField" type="text" id="txtRename"
@@ -1479,6 +1470,18 @@
                                     <button id="btnRename">Rename</button>
                                 </div>
                             </div>
+                            <div class="section">
+                                <span class="form-label">
+                                    <input class="form-control FormclrField" type="text" id="txtPreviewDocID">
+                                    <label class="labelup">Doc ID</label>
+                                </span>
+                                <div style="color:red;padding-top:5px;padding-left:5px;" id="divPreviewDocID" class="clrdivs"></div>
+                                <div class="button-group">
+                                    <button id="btnPCPreview">Preview</button>
+                                </div>
+                            </div>
+
+
 
                             <div class="section">
                                 <div class="section-title">Colors</div>
@@ -1501,6 +1504,7 @@
                     <!-- Fields Details Tab -->
                     <div id="FieldsDetails" class="tab-pane fade" style="color:black;padding-top:15px;">
                         <div class="section">
+                           
                             <div class="radio-group">
                                 <label><input type="radio" id="rdoheader" name="section" checked> Header</label>
                                 <label><input type="radio" id="rdobody" name="section"> Body</label>
@@ -3274,6 +3278,17 @@ const paperType = document.getElementById('paperType');
                                 showSuccessSnackbar(items.Message);
                                 //modalQRBarcode.style.display = "none";
                                 modalQRBarcode.hide();
+                                //$("#txtNewConfigName").val("");
+                                //$("#dvErrorConfigurationName").html("");
+                                //RefreshConfigNames();
+                                var TransID = $('#cmbTransactionName').val();
+
+                                // InitialDatas();
+                                // setTimeout(() => {
+                                //     $('#cmbTransactionName').val(TransID);
+                                //     LoadConfigNames(TransID);
+                                //     TransactionControls();
+                                // }, 1000);
                             } else {
                                 showErrorSnackbar(items.Message);
                             }
@@ -3736,13 +3751,16 @@ const paperType = document.getElementById('paperType');
                 $.each(arrTransactions, function (i, items) {
                     if (i == 0) {
                         //LoadConfigNames(items.ID)
-                        TransactionControls();
+                        //TransactionControls();
                     }
                     $('#cmbTransactionName,#cmbSaveasTransactionName').append($('<option/>', {
                         value: items.ID,
                         text: items.TransName,
                     }));
                 });
+                var TransName = $('#cmbTransactionName option:selected').text();
+                $('#lblSelectTransName').text(TransName);
+                TransactionControls();
             }
         });
     }
@@ -3768,21 +3786,54 @@ const paperType = document.getElementById('paperType');
         $("#dvNewConfig").show();
         $('#btnDeleteProfile,#saveAsToDB').hide();
         $('#btnScript').hide();
+        setTimeout(() => {
+            TransactionControls();
+            clearAllSelections();
+            const controls = paper.querySelectorAll('.label, .value, .line,.headerhline,.bodyhline,.footerhline,.headervline,.bodyvline,.footervline, .box, .image, .headerlabel, .bodylabel, .footerlabel, .headervalue, .bodyvalue, .footervalue, .headerbox, .bodybox, .footerbox, .imageheader, .imagefooter, .barcodeheader, .qrcodeheader, .qrcodefooter, .barcodefooter, .headerformula, .bodyformula, .footerformula');
+
+            controls.forEach(control => {
+                control.classList.add('selected');
+                selectedElements.add(control);
+            });
+            selectedElements.forEach(control => {
+                control.remove();
+            });
+            selectedElements.clear();
+        }, 1000);
     });
     $('#rdoModify').click(function (e) {
         $("#dvExistConfig").show();
         $("#dvNewConfig").hide();
         $('#btnDeleteProfile,#saveAsToDB').show();
-        var TransID = $('#cmbTransactionName').val();
-        LoadConfigNames(TransID);
+
+        //RefreshConfigNames();
+        InitialDatas();
+
         $('#btnScript').hide();
         if (UID == 1) {
             $('#btnScript').show();
         }
-        TransactionControls();
+        setTimeout(() => {
+            var TransID = $('#cmbTransactionName').val();
+            LoadConfigNames(TransID);
+            TransactionControls();
+            clearAllSelections();
+            const controls = paper.querySelectorAll('.label, .value, .line,.headerhline,.bodyhline,.footerhline,.headervline,.bodyvline,.footervline, .box, .image, .headerlabel, .bodylabel, .footerlabel, .headervalue, .bodyvalue, .footervalue, .headerbox, .bodybox, .footerbox, .imageheader, .imagefooter, .barcodeheader, .qrcodeheader, .qrcodefooter, .barcodefooter, .headerformula, .bodyformula, .footerformula');
+
+            controls.forEach(control => {
+                control.classList.add('selected');
+                selectedElements.add(control);
+            });
+            selectedElements.forEach(control => {
+                control.remove();
+            });
+            selectedElements.clear();
+        }, 1000);
     });
     $('#cmbTransactionName').change(function (e) {
         var TransID = e.target.value;
+        var TransName = $('#cmbTransactionName option:selected').text();        
+        $('#lblSelectTransName').text(TransName);
         var IsModify = $('#rdoModify').is(":checked");
         if (IsModify) {
             LoadConfigNames(TransID);
@@ -3811,6 +3862,12 @@ const paperType = document.getElementById('paperType');
                             showErrorSnackbar(data)
                         } else {
                             showSuccessSnackbar("Renamed Successfully");
+                            RefreshConfigNames();
+                            //$("#txtRename").val("");
+                            //InitialDatas();
+                            var sel = $('#cmbConfigurationName').val();
+                            LoadConfigNames(nTransID);
+                            $('#cmbConfigurationName').val(sel);
                         }
                     }
                 });
@@ -3909,6 +3966,23 @@ const paperType = document.getElementById('paperType');
             }
         });
     }
+
+    function RefreshConfigNames() {
+        $.ajax({
+            url: Aurl + "printcustomize/initialDatas",
+            type: 'Get',
+            contentType: 'JSON',
+            data: {},
+            async: false,
+            xhrFields: {
+                withCredentials: true
+            },
+            success: function (data) {
+                arrProfileNames = data[0].ConfigNames;
+            }
+        });
+    }
+
     $("#btnScript").click(function () {
         var nConfigID = $('#cmbConfigurationName').val() || 0;
         var strConfigName = $('#cmbConfigurationName option:selected').text();

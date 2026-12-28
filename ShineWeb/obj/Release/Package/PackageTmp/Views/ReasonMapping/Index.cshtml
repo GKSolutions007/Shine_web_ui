@@ -1,0 +1,685 @@
+﻿@{
+    ViewBag.Title = "Reason Mapping";
+    Layout = "~/Views/Shared/_LayoutBT5.cshtml";
+}
+
+<link href="~/Content/5.3.8/bootstrap.min.css" rel="stylesheet" />
+<link href="~/Content/navbar.css" rel="stylesheet" />
+<link href="~/datatable/1.13.6/dataTables.bootstrap5.min.css" rel="stylesheet" />
+<link rel="stylesheet" href="~/Content/jquery-ui.css">
+<!-- FontAwesome for Icons -->
+@*<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">*@
+<link href="~/Content/font-awesome.6.4.0.all.min.css" rel="stylesheet" />
+<script src="~/Scripts/5.3.8/bootstrap.min.js"></script>
+<script src="~/Scripts/jquery-3.7.1.js"></script>
+<script src="~/Scripts/jquery-ui.js"></script>
+<script src="~/datatable/1.13.6/jquery.dataTables.min.js"></script>
+<script src="~/datatable/1.13.6/dataTables.bootstrap5.min.js"></script>
+<script src="~/Scripts/js/refreshtoken.js"></script>
+
+<style>
+    :root {
+        --primary-color: #4a90e2;
+        --secondary-color: #f5f6fa;
+        --text-color: #2f3640;
+        --accent-color: #00d2d3;
+        --danger-color: #ff6b6b;
+        --success-color: #1dd1a1;
+        --card-shadow: 0 4px 6px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.08);
+        --hover-shadow: 0 10px 15px rgba(0, 0, 0, 0.1), 0 4px 6px rgba(0, 0, 0, 0.05);
+    }
+
+    body {
+        background-color: #f0f2f5;
+        font-family: 'Roboto', sans-serif;
+        color: var(--text-color);
+    }
+
+    .modern-container {
+        margin-top: 5px;
+        background: white;
+        border-radius: 12px;
+        box-shadow: var(--card-shadow);
+        padding: 15px;
+        animation: fadeIn 0.6s ease-out;
+        transition: transform 0.3s ease;
+    }
+
+    .Role-drpdwn {
+        width: 250px; /* decent fixed width */
+        margin: 10px 0; /* some spacing above/below */
+    }
+
+        .Role-drpdwn select {
+            width: 100%; /* makes the select fill the div */
+            padding: 8px; /* comfortable padding */
+            border: 1px solid #ccc;
+            border-radius: 4px; /* rounded corners */
+            font-size: 14px;
+        }
+
+    .form-control,
+    select.form-control,
+    input.form-control,
+    textarea.form-control,
+    .gdInput,
+    select.gdInput,
+    input.gdInput {
+        padding: 4px 8px !important;
+        font-size: 12px !important;
+        height: 28px !important;
+        line-height: 1.4 !important;
+        margin-bottom: 1.2px !important;
+    }
+
+    textarea.form-control {
+        height: auto !important;
+        min-height: 60px !important;
+    }
+
+    .input-group-addon {
+        padding: 4px 8px !important;
+        font-size: 12px !important;
+    }
+
+    select.form-control {
+        padding-right: 20px !important;
+    }
+
+    .page-header {
+        display: flex;
+        align-items: center;
+        border-bottom: 2px solid var(--secondary-color);
+    }
+
+        .page-header h4 {
+            font-weight: 600;
+            color: #333;
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .page-header i {
+            margin-right: 10px;
+            color: var(--primary-color);
+            font-size: 1.5em;
+        }
+
+    /* Table Styles */
+    .table-responsive {
+        border-radius: 8px;
+        overflow: hidden;
+    }
+
+    .table {
+        margin-bottom: 0;
+        border-collapse: separate;
+        border-spacing: 0;
+        width: 100%;
+    }
+
+        .table thead th {
+            /* background-color: var(--primary-color);*/
+            /*        color: white;*/
+            border: none;
+            padding: 8px 6px;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 0.4px;
+            background-color: #fafbfc;
+            white-space: nowrap;
+        }
+
+        .table tbody tr {
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+            .table tbody tr:hover {
+                background-color: #eef2f7;
+/*                transform: scale(1.005);*/
+                box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+                z-index: 10;
+                position: relative;
+            }
+
+        .table td {
+            vertical-align: middle !important;
+            border-top: 1px solid #eee;
+            padding: 5px;
+            font-size: 12px !important; /* Slightly larger for readability */
+            color: #555;
+        }
+
+    /* Custom Checkboxes / Switch */
+    .switch {
+        position: relative;
+        display: inline-block;
+        width: 36px;
+        height: 18px;
+        margin-bottom: 0;
+        vertical-align: middle;
+    }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccc;
+        -webkit-transition: .4s;
+        transition: .4s;
+    }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 12px;
+            width: 12px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            -webkit-transition: .4s;
+            transition: .4s;
+        }
+
+    input:checked + .slider {
+        background-color: var(--success-color);
+    }
+
+    input:focus + .slider {
+        box-shadow: 0 0 1px var(--success-color);
+    }
+
+    input:checked + .slider:before {
+        -webkit-transform: translateX(18px);
+        -ms-transform: translateX(18px);
+        transform: translateX(18px);
+    }
+
+    /* Rounded sliders */
+    .slider.round {
+        border-radius: 20px;
+    }
+
+        .slider.round:before {
+            border-radius: 50%;
+        }
+
+    /* Action Buttons */
+    .action-bar {
+        margin-top: 20px;
+        display: flex;
+        justify-content: flex-end;
+        gap: 15px;
+    }
+
+    .btn-custom {
+        border-radius: 50px;
+        padding: 10px 25px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        border: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+
+        .btn-custom:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 14px rgba(0,0,0,0.15);
+        }
+
+    .btn-refresh {
+        background-color: white;
+        color: #555;
+        border: 1px solid #ddd;
+    }
+
+        .btn-refresh:hover {
+            background-color: #f8f9fa;
+            color: #333;
+        }
+
+    .btn-save-custom {
+        background: linear-gradient(135deg, var(--success-color), #20bf6b);
+        color: white;
+    }
+
+        .btn-save-custom:hover {
+            background: linear-gradient(135deg, #20bf6b, var(--success-color));
+            color: white;
+        }
+
+    .btn-clear-custom {
+        background: linear-gradient(135deg, var(--danger-color), #eb4d4b);
+        color: white;
+    }
+
+        .btn-clear-custom:hover {
+            background: linear-gradient(135deg, #eb4d4b, var(--danger-color));
+            color: white;
+        }
+
+    /* Keyframes */
+    @@keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Input Tweaks */
+    input[type=number] {
+        text-align: right;
+        border-radius: 4px;
+        border: 1px solid #ddd;
+        padding: 5px;
+    }
+
+    /* Chrome, Safari, Edge, Opera */
+    input::-webkit-outer-spin-button,
+    input::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+
+    /* Firefox */
+    input[type=number] {
+        -moz-appearance: textfield;
+    }
+
+    .page-header {
+        padding-bottom: 2px !important;
+        margin: 0px 0 20px !important;
+        border-bottom: 1px solid #eee;
+    }
+
+    /* ============ COMPACT FORM CONTROLS ============ */
+    .form-control,
+    select.form-control,
+    input.form-control,
+    textarea.form-control,
+    .gdInput,
+    select.gdInput,
+    input.gdInput {
+        padding: 4px 8px !important;
+        font-size: 12px !important;
+        height: 28px !important;
+        line-height: 1.4 !important;
+        margin-bottom: 1.2px !important;
+    }
+
+    textarea.form-control {
+        height: auto !important;
+        min-height: 60px !important;
+    }
+
+    .input-group-addon {
+        padding: 4px 8px !important;
+        font-size: 12px !important;
+    }
+
+    select.form-control {
+        padding-right: 20px !important;
+    }
+
+    .form-label {
+        position: relative;
+        display: block;
+        clear: both;
+        max-width: 500px;
+        margin: 0 auto;
+    }
+
+    .labelup {
+        -webkit-transform: translateY(50%);
+        -moz-transform: translateY(-50%);
+        -ms-transform: translateY(-50%);
+        -o-transform: translateY(-50%);
+        transform: translateY(50%);
+        -webkit-transition: all 0.2s ease-in-out;
+        -moz-transition: all 0.2s ease-in-out;
+        transition: all 0.2s ease-in-out;
+        position: absolute;
+        top: -60%;
+        left: 1em;
+        background: #fffefe;
+        color: #2b2828;
+        font-size: 0.9em;
+        font-weight: 600;
+        letter-spacing: 1px;
+        cursor: text;
+        pointer-events: none;
+        font-family: sans-serif;
+    }
+
+    .labelupfortextarea {
+        -webkit-transform: translateY(50%);
+        -moz-transform: translateY(-50%);
+        -ms-transform: translateY(-50%);
+        -o-transform: translateY(-50%);
+        transform: translateY(50%);
+        -webkit-transition: all 0.2s ease-in-out;
+        -moz-transition: all 0.2s ease-in-out;
+        transition: all 0.2s ease-in-out;
+        position: absolute;
+        top: -23%;
+        left: 1em;
+        background: #fffefe;
+        color: #2b2828;
+        font-size: 0.9em;
+        cursor: text;
+        pointer-events: none;
+        font-family: sans-serif;
+    }
+
+    .branch-container {
+        text-align: left; /* align container to the left */
+    }
+
+        .branch-container .form-label {
+            display: inline-block; /* keep it inline, not centered */
+            width: 220px; /* reduce width of dropdown */
+            margin: 0; /* remove auto margin */
+        }
+</style>
+
+<body>
+    <div class="container">
+        <div class="modern-container">
+
+            <div class="sm-inline-bar">
+                <div class="sm-header-card sm-header-inline">
+                    <div class="sm-header-icon"><i class="fas fa-link"></i></div>
+                    <div class="sm-header-text">
+                        <div class="sm-header-sub">Tools</div>
+                        <h4 id="FormHead">Reason Mapping</h4>
+                    </div>
+                </div>
+            </div>
+
+            <hr />
+            <!-- Role Dropdown -->
+            <div class="branch-container mb-4">
+                <span class="form-label">
+                    <select id="cmbTransactions" name="cmbTransactions" class="form-select">
+                        <option value="0">--Select--</option>
+                    </select>
+                    <label class="labelup" for="txtCode">Transaction</label>
+                </span>
+
+                <div class="text-danger pt-1 ps-1 clrdivs" id="divErrTransaction"></div>
+            </div>
+
+            <!-- Toast -->
+            <div class="toastBox"></div>
+
+            <!-- Table -->
+            <div id="dvMainTable" class="row">
+                <div class="col-12">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-bordered w-100" id="tblReasonData">
+                            <thead>
+                                <tr class="trclrforcolheader">
+                                    <th class="text-center trclrforcolheader" style="font-size:12px;width:0%;display:none;">TransactionID</th>
+                                    <th class="text-center trclrforcolheader" style="font-size:12px;width:0%;display:none;">ReasonID</th>
+                                    <th class="text-center trclrforcolheader" style="font-size:12px;width:5%;">#</th>
+
+                                    <th class="text-center trclrforcolheader" style="font-size:12px;width:35%;">
+                                        <i class="fa-solid fa-building"></i> Reason Name
+                                    </th>
+
+                                    <th class="text-center trclrforcolheader" style="font-size:12px;width:15%;">
+                                        <i class="fa-solid fa-check"></i> Active
+                                        <label class="switch switch-select-all" title="Select / Unselect All">
+                                            <input type="checkbox" id="chkSelectAll" />
+                                            <span class="slider round"></span>
+                                        </label>
+                                    </th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="action-bar d-flex justify-content-end gap-2 mt-3">
+                <button type="button" class="btn btn-clear-style" id="btnClear">
+                    <span class="glyphicon glyphicon-refresh"> Refresh</span>
+                </button>
+
+                <button type="button" class="btn btn-save-style" id="btnSave">
+                    <span class="glyphicon glyphicon-saved"> Save</span>
+                </button>
+            </div>
+
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript">
+    var Table = $('#tblReasonData').DataTable({pageLength: ItemsperPage,lengthMenu: [[10, 20, 50, 100, -1], [10, 20, 50, 100, "All"]],
+        "bFilter": true,
+        "bSearchable": true,
+        "bInfo": true,
+        "bPaginate": false,
+        "ordering": false,
+        scrollY: "300px",
+        scrollX: true,
+        scrollCollapse: true,
+        "columnDefs": [{ "targets": [0, 1], "visible": false }, { "targets": [2,4], "class": "text-center" },],
+        "language": {
+            "search": "_INPUT_",
+            "searchPlaceholder": "Search records..."
+        }
+    });
+    if (Table) Table.columns.adjust().draw();
+    // Style DataTables Search Box
+    $('.dataTables_filter input').addClass('form-control').css({'border-radius':'20px', 'padding':'5px 15px', 'width':'250px'});
+    $('.dataTables_length select').addClass('form-control').css({'border-radius':'5px', 'display':'inline-block', 'width':'auto'});
+
+    var Aurl = '@Session["APIurl"]';
+    var arrData = [];
+    var UID = '@Session["LoginUserID"]';
+    var RID = '@Session["RoleID"]';
+    var nMode = 1;
+    var FID = 1;// $("#txtFormID").val();
+    //InitiateData();
+    GetTransactions();
+    LoadData();
+
+    function LoadData() {
+        var nTransID = $("#cmbTransactions").val();
+
+        if (nTransID == "0") {
+            Table.clear().draw();
+            $("#chkSelectAll").prop("checked", false);
+            return;
+        }
+        Table.clear().draw();
+        $.ajax({
+            url: Aurl + "ReasonMapping/get",
+            type: 'GET',
+            dataType: 'json',
+            data: { TransID: nTransID },
+            xhrFields: {
+                withCredentials: true
+            },
+            success: function (data) {
+                $.each(data, function (i, items) {
+                    var IsActive = items.Active == 1 ? "checked" : "";
+                    var rowNode =Table.row.add([
+                        items.TransactionID,
+                        items.ReasonID,
+                        (i + 1),
+                        '<label style="font-weight: normal; cursor:pointer;">' + items.ReasonName + '</label>',
+                        '<label class="switch"><input type="checkbox" class="chkActive" ' + IsActive + '/><span class="slider round"></span></label>',
+                    ]).draw(false).node();
+                    if (items.Active == 1) {
+                        $(rowNode).find('td').css('background-color', '#e0f2fe');
+                    }
+                });
+            }
+        });
+    }
+    $('#tblReasonData tbody').on('click', '.chkActive', function (r) {
+        var id = r.target.id;
+        var name = r.target.name;
+        var vals = r.target.value;
+        var ischk = $(this).is(":checked");
+        if (ischk) {
+            $(this).closest('tr').find('td').css('background-color', '#e0f2fe');
+        }
+        else {
+            $(this).closest('tr').find('td').css('background-color', '');
+        }
+    });
+    function GetTransactions() {
+        $.ajax({
+            url: Aurl + "masterlist",
+            type: 'GET',
+            contentType: 'json',
+            data: { FormName: "reasonmaptrans", SubField:"", Value :""},
+            xhrFields: {
+                withCredentials: true
+            },
+            success: function (data) {
+                $("#cmbTransactions").empty();
+                $("#cmbTransactions").append('<option value="0">--Select--</option>');
+
+                // Add each role as an option
+                $.each(data, function (i, role) {
+                    $("#cmbTransactions").append(
+                        $('<option>', {
+                            value: role.ID,
+                            text: role.Name
+                        })
+                    );
+                });
+
+            },
+            error: function (err) {
+                console.log("Error:", err);
+            }
+        });
+    }
+    $("#cmbTransactions").change(function () {
+
+        var TransID = $(this).val();
+
+        if (TransID == "0") {
+            Table.clear().draw();
+            $("#chkSelectAll").prop("checked", false);
+
+            return;
+        }
+
+        LoadData();
+    });
+    // ============ SELECT ALL CHECKBOX BEHAVIOUR ============
+    // When "Select All" is toggled, apply the same state to every row checkbox
+    $(document).on('change', '#chkSelectAll', function () {
+        var isChecked = $(this).is(':checked');
+        $('#tblReasonData tbody .chkActive').prop('checked', isChecked).closest('tr')
+            .find('td')
+            .css('background-color', isChecked ? '#e0f2fe' : '');;
+    });
+
+    // If any row checkbox is unchecked, uncheck "Select All".
+    // "Select All" is only checked when every row checkbox is checked.
+    $(document).on('change', '#tblReasonData tbody .chkActive', function () {
+        UpdateSelectAllState();
+    });
+
+function UpdateSelectAllState() {
+        var total = $('#tblReasonData tbody .chkActive').length;
+    var checked = $('#tblReasonData tbody .chkActive:checked').length;
+        $('#chkSelectAll').prop('checked', total > 0 && total === checked);
+    }
+    $('#btnClear').click(function (e) {
+        if (ClearcfFocus != 3) { ClearConfirmDialogMsg("Do you want to clear?"); } else { ClearForm(); }
+    });
+    function ClearForm() {
+        LoadData();
+    }
+    $("#btnSave").click(function () {
+        $(".clrdiv").html("");
+        if (cfFocus != 3) {
+            ConfirmDialogMsg("Do you want to save data?");
+        } else {
+            SaveData();
+        }
+    });
+    function SaveData()
+    {
+        $("#btnSave").prop("disabled", true);
+        var lstProfiles = [];
+        $("#tblReasonData tbody tr").each(function () {
+            rowdata = Table.row($(this)).data();
+            var RoleID = rowdata[0];
+            var BranchID = rowdata[1];
+            var IsActive = $(this).find(".chkActive").is(":checked") ? 1 : 0;
+
+            var prof = {
+                "RoleID": RoleID,
+                "BranchID": BranchID,
+                "Active": IsActive,
+                "UserID": UID
+            }
+            lstProfiles.push(prof);
+        });
+        $.ajax({
+            url: Aurl + "ReasonMapping/save",
+            type: 'POST',
+            contentType: 'application/json; charset=utf-8',
+            data: JSON.stringify(lstProfiles),
+            cache: false,
+            processData: false,
+            xhrFields: {
+                withCredentials: true
+            },
+            success: function (data) {
+                $("#btnSave").prop("disabled", false);
+                $.each(data, function (i, items) {
+                    if (items.MsgID == 0) {
+                        showSuccessSnackbar(items.Message);
+                        ClearForm();
+                    }
+                    else {
+                        $("#dvErrorName").html(items.Message);
+                        showErrorSnackbar(items.Message);
+                        //alert(items.Message);
+                    }
+                });
+            }, error: function (data) {
+                $("#btnSave").prop("disabled", false);
+                if (data.status == "401") {
+                    var msg = data.responseJSON.Message;
+                    //showErrorSnackbar(msg + " Logout and Login again.");
+                }
+            }
+        });
+        //LoadData();
+    }
+
+</script>

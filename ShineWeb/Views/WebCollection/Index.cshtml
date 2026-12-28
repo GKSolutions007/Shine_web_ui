@@ -459,7 +459,11 @@
             <button type="button" class="btn btn-close-style" id="btnCancel">
                 <i class="bi bi-x-circle"></i> Cancel
             </button>
-
+            <div class="d-flex gap-2">
+                
+                <input type="color" style="border:none" value="#fdffb6" placeholder="Reason" disabled class="ReasonGivenhighfield" /> <h5 style="color:black;padding-top:5px" class="ReasonGivenhighfield"> Reason Given</h5>&emsp;
+                <input type="color" style="border:none" value="#ffc6ff" placeholder="Reason" disabled class="DiscountGivenhighfield" /> <h5 style="color: black; padding-top: 5px" class="DiscountGivenhighfield"> Discount Given</h5>
+            </div>
             <!-- Right Corner -->
             <div class="d-flex gap-2">
                 <button type="button" class="btn btn-clear-style" id="btnClear">
@@ -514,6 +518,7 @@
                                     <th style="width:10%" class="trclrforcolheader">Other Charge</th>
                                     <th style="width:10%" class="trclrforcolheader">Discount %</th>
                                     <th style="width:10%" class="trclrforcolheader">Discount ₹</th>
+                                    <th style="width:10%" class="trclrforcolheader">Reason</th>
                                 </tr>
 
                             </thead>
@@ -742,7 +747,8 @@ var startwithfield = itemorderby == "1" ? "code" : itemorderby == "2" ? "name" :
                             items.Amtadj,
                             items.Ohtercharges,
                             items.DiscPern,
-                            items.DiscAmt
+                            items.DiscAmt,
+                            items.ReasonName
                         ]).draw(false);
                     });
                 }
@@ -814,6 +820,16 @@ var startwithfield = itemorderby == "1" ? "code" : itemorderby == "2" ? "name" :
                     }
                     else if (nMode == 3) {
                         var custjsdata = data;
+                        //ReasonGivenhighfield,DiscountGivenhighfield
+                        $(".DiscountGivenhighfield,.ReasonGivenhighfield").hide();
+                        var sumofdiscamt = custjsdata.reduce((sum, item) => sum + (parseFloat(item.DiscAmt) || 0), 0);
+                        if (sumofdiscamt > 0) {
+                            $(".DiscountGivenhighfield").show();
+                        }
+                        var anyReasonGiven = custjsdata.reduce((sum, item) => sum + (parseInt(item.ReasonGiven) || 0), 0);
+                        if (anyReasonGiven > 0) {
+                            $(".ReasonGivenhighfield").show();
+                        }
                         $('#tblCollectionData').DataTable({
                             scrollY: "325px",
                             scrollX: true,
@@ -838,9 +854,10 @@ var startwithfield = itemorderby == "1" ? "code" : itemorderby == "2" ? "name" :
                                     mRender: function (data, type, value, meta) {
                                         var rowIndex = meta.row;
                                         var checkboxId = 'chkCustomerCheck_' + rowIndex;
-                                        return value.StatusID == "1" || value.StatusID == "3"
+                                        var rsonicon = value.ReasonGiven == 0 ? '' : '<span class="glyphicon glyphicon-registration-mark" style="font-size:14px;" title="Reason Given"></span>'
+                                        return (value.StatusID == "1" || value.StatusID == "3"
                                             ? '<input type="checkbox" id="' + checkboxId + '" data-statusid="' + value.StatusID + '" data-id="' + value.ID + '" name="CustomerCheck"/>'
-                                            : '';
+                                            : '');//+ rsonicon
                                     }
                                 },
 
@@ -848,7 +865,8 @@ var startwithfield = itemorderby == "1" ? "code" : itemorderby == "2" ? "name" :
                                 {
                                     width: "1%",
                                     className: "dt-body-center",
-                                    mRender: function (data, type, value, meta) {
+                                    mRender: function(data, type, value, meta) {
+                                        //glyphicon glyphicon-registration-mark
                                         var _action = '<a href="javascript:void(0)"><span class="glyphicon glyphicon-eye-open clsView" style="font-size:16px" title="View"></span></a>&ensp;' +
                                             (($("#txtAdd").val() == "1" && (value.StatusID == "1" || value.StatusID == "3"))
                                                 ? '<a href="javascript:void(0)"><span class="glyphicon glyphicon-edit clsEdit" style="font-size:16px" title="Edit"></span></a>'
@@ -887,8 +905,8 @@ var startwithfield = itemorderby == "1" ? "code" : itemorderby == "2" ? "name" :
                                     className: "dt-body-left",
                                     mRender: function (data, type, value) {
                                         var sCustomerName = value.CustomerName || '';
-                                        var displayText = sCustomerName.length > 20
-                                            ? sCustomerName.substring(0, 20) + '...'
+                                        var displayText = sCustomerName.length > 25
+                                            ? sCustomerName.substring(0, 25) + '...'
                                             : sCustomerName;
                                         return '<label title="' + sCustomerName + '">' + displayText + '</label>';
                                     }
@@ -1000,131 +1018,25 @@ var startwithfield = itemorderby == "1" ? "code" : itemorderby == "2" ? "name" :
                                     }
                                 }
                             ],
-
-                            // columns: [
-                            //     { "data": "ID", "visible": false, className: "dt-body-left" },
-                            //     { "data": "EncID",  "visible": false, className: "dt-body-left" },
-                            //     { "data": "StatusID",  "visible": false, className: "dt-body-left" },
-                            //     {
-                            //         className: "dt-body-center",
-                            //         "mRender": function (data, type, value, meta) {
-                            //             var rowIndex = meta.row;
-                            //             var checkboxId = 'chkCustomerCheck_' + rowIndex;value.CustomerID
-                            //             var _action = value.StatusID == "1" || value.StatusID == "3" ? '<input type="checkbox" id="' + checkboxId + '" data-statusid = "' + value.StatusID + '" data-id="' + value.ID +'"  name="CustomerCheck" style="" />': '';
-                            //             return _action;
-                            //         },
-                            //     },
-                            //     {
-                            //         className: "dt-body-center",
-                            //         "mRender": function (data, type, value, meta) {
-                            //             var rowIndex = meta.row;
-                            //             var checkboxId = 'dgvCustCode_' + rowIndex;value.CustomerID
-                            //             var _action = '<a href="javascript:void(0)" style="cursor: pointer;"><span class="glyphicon glyphicon-eye-open clsView" style="font-size:16px" title="View"></span></a>&ensp;' +
-                            //                 (($("#txtAdd").val() == "1" && (value.StatusID == "1" || value.StatusID == "3")) ? '<a href="javascript:void(0)" style="cursor: pointer;"><span class="glyphicon glyphicon-edit clsEdit" style="font-size:16px" title="Edit"></span></a>' : '');
-                            //             return _action;
-                            //         },
-                            //     },
-                            //     {
-                            //         className: "dt-body-center",
-                            //         "mRender": function (data, type, value, meta) {
-                            //             var rowIndex = (meta.row + 1);
-                            //             var _action = rowIndex;
-                            //             return _action;
-                            //         },
-                            //     },
-                            //     { "data": "Date", "autoWidth": true, className: "dt-body-left" },
-                            //     {
-                            //         className: "dt-body-left",
-                            //         mRender: function (data, type, value) {
-                            //             return '<label title="' + value.Status + '">' + value.Date + '</label>';
-                            //         }
-                            //     },
-                            //     { "data": "BeatName", "autoWidth": true, className: "dt-body-left" },
-                            //     { "data": "SalesManName", "autoWidth": true, className: "dt-body-left" },
-                            //     { "data": "CustomerName", "autoWidth": true, className: "dt-body-left" },
-                            //     {
-                            //         className: "dt-body-left",
-                            //         mRender: function (data, type, value) {
-                            //             var sCustomerName = value.CustomerName || '';
-                            //             var displayText = sCustomerName.length > 20
-                            //                 ? sCustomerName.substring(0, 20) + '...'
-                            //                 : sCustomerName;
-
-                            //             return '<label title="' + sCustomerName + '">' + displayText + '</label>';
-                            //         }
-                            //     },
-                            //     { "data": "Paymentmode", "autoWidth": true, className: "dt-body-left" },
-                            //     { "data": "InvoiceAmt", "autoWidth": true, className: "dt-body-right" },
-                            //     { "data": "collectedamt", "autoWidth": true, className: "dt-body-right" },
-                            //     { "data": "AdjAmt", "autoWidth": true, className: "dt-body-right" },
-                            //     { "data": "DiscAmt", "autoWidth": true, className: "dt-body-right" },
-                            //     { "data": "WriteOff", "autoWidth": true, className: "dt-body-right" },
-                            //     { "data": "OSAmt", "autoWidth": true, className: "dt-body-right" },
-                            //     {
-                            //         className: "dt-body-right",
-                            //         mRender: function (data, type, value,meta) {
-                            //             var stsclass = value.StatusID == "1" || value.StatusID == "3" ? "stsOpen" : value.StatusID == "4" || value.StatusID == "2" ? "stsCancel" :
-                            //                 value.StatusID == "5" || value.StatusID == "8" ? "stsClose" : "";
-                            //             return '<label class="' + stsclass + '">' + value.Status + '</label>';
-                            //         }
-                            //     },
-                            //     { "data": "Chequedate", "autoWidth": true, className: "dt-body-left" },
-                            //     {
-                            //         className: "dt-body-left",
-                            //         mRender: function (data, type, value, meta) {
-                            //             var rowIndex = (meta.row + 1);
-                            //             var chqdate = value.Chequedate || '';
-                            //             var chqfield = "";
-                            //             if (value.Paymentmode.toLowerCase() == "cash") return '';
-                            //             var clschq = value.Paymentmode.toLowerCase() == "cheque" ? parseInt(AllowPCD) < parseInt(Billage) ? "stsCancel" : "stsClose" : "";
-
-                            //             if (chqdate.length > 0) {
-                            //                 var spchqdt = value.Chequedate.split('/');
-                            //                 var combchqdt = spchqdt[2] + '-' + spchqdt[1] + '-' + spchqdt[0];
-                            //                 chqfield = '<input type="date" id="dtpChqBTDate_'+rowIndex+'" name="ChequeBTDate" class="form-control ' + clschq +'" value="' + combchqdt + '"/>';
-                            //             }
-                            //             else {
-                            //                 chqfield = '<input type="date" id="dtpChqBTDate_' + rowIndex +'" name="ChequeBTDate" class="form-control" value=""/>';
-                            //             }                                        
-                            //             var agings = value.ChequeAging.split('-');
-                            //             var Billage = 0, ChqAge = 0;
-                            //             if (agings.length > 0) {
-                            //                 Billage = agings[0];
-                            //                 ChqAge = agings[1];
-                            //             }
-                            //             var agingfield = value.Paymentmode == "CHEQUE" ? '<label title="Bill Ageing">BA : </label> ' + (Billage + ', <label title="Collection Ageing">CA : </label> ' + ChqAge) : '';
-                            //             return chqfield + agingfield;(value.Paymentmode == "CHEQUE" ? '<label class="' + clschq + '">' + chqdate + '</label> ' + agingfield : chqdate);
-                            //         }
-                            //     },
-                            //     { "data": "Chequeno", "autoWidth": true, className: "dt-body-left" },
-                            //     {
-                            //         className: "dt-body-left",
-                            //         mRender: function (data, type, value, meta) {
-                            //             var rowIndex = (meta.row + 1);
-                            //             var sChequeno = value.Chequeno || '';                                      
-                            //             return '<input class="form-control" id="txtChequeBTRefNo_' + rowIndex +'" name="ChequeBTRefNo" value="' + sChequeno + '"/>';
-                            //         }
-                            //     },
-                            //     {
-                            //         className: "dt-body-left",
-                            //         mRender: function (data, type, value, meta) {
-                            //             var rowIndex = (meta.row + 1);
-                            //             var sRemarks = value.Remarks || '';
-                                        
-                            //             return '<textarea class="form-control" id="txtRemarks_' + rowIndex +'" name="Remarks" rows="1">' + sRemarks + '</textarea>'; '<label title="' + sRemarks + '">' + displayText + '</label>';
-                            //         }
-                            //     },
-                            //     {
-                                    
-                            //         className: "dt-body-left",
-                            //         mRender: function (data, type, value, meta) {
-                            //             var rowIndex = (meta.row + 1);
-                            //             var sNarration = value.Narration || '';                                      
-                            //             return '<textarea class="form-control" id="txtNarration_' + rowIndex +'" name="Narration" rows="1">' + sNarration + '</textarea>';
-                            //         }
-                            //     },
-
-                            // ],
+                            rowCallback: function(row, data, index) {
+                                var color = '',titlestring = '';
+                                if (data.ReasonGiven == '1') {
+                                    color = '#fdffb6';
+                                    titlestring = 'Reason Given';
+                                } else if (parseFloat(data.DiscAmt) > 0) {
+                                    color = '#ffc6ff';
+                                    titlestring = 'Discount Given';
+                                }
+                                else {
+                                    color = '#ffffff';
+                                }
+                                // ✅ Apply to both the row AND every td inside it
+                                if (color) {
+                                    $(row).attr('style', 'background-color: ' + color + ' !important;');
+                                    $(row).attr('title', titlestring);
+                                    $('td', row).attr('style', 'background-color: ' + color + ' !important;');
+                                }
+                            }                            
                         });
                         CollectionTable = $('#tblCollectionData').DataTable();
                         if (custjsdata.length == 0) {

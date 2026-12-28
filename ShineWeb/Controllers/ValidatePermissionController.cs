@@ -64,7 +64,9 @@ namespace ShineWeb.Controllers
                     Session["Showallstatus"] = dtAppconfig.Rows[0]["Showallstatus"].ToString();
                     Session["DecimalValues"] = dtAppconfig.Rows[0]["DecimalValues"].ToString();
                     Session["ItemOrderby"] = dtAppconfig.Rows[0]["ItemOrderby"].ToString();
-                    Session["ALSearchstartwith"] = dtAppconfig.Rows[0]["ALSearchstartwith"].ToString();
+                    Session["ALSearchstartwith"] = dtAppconfig.Rows[0]["ALSearchstartwith"].ToString();                    
+                    Session["GridItemOrderby"] = dtAppconfig.Rows[0]["GridItemOrderby"].ToString();
+                    Session["GridALSearchstartwith"] = dtAppconfig.Rows[0]["GridALSearchstartwith"].ToString();
 
                     Session["RoundoffType"] = dtAppconfig.Rows[0]["Roundoff"].ToString();// 1 - nearest,2-lowest,3-heighest
                     Session["RoundoffValue"] = dtAppconfig.Rows[0]["RoundoffValue"].ToString();
@@ -82,6 +84,7 @@ namespace ShineWeb.Controllers
                     Session["SelectinvoiceinSR"] = dtAppconfig.Rows[0]["SelectinvoiceinSR"].ToString();
                     Session["FilterDateType"] = dtAppconfig.Rows[0]["FilterDate"].ToString();
                     Session["PurchaseOneView"] = dtAppconfig.Rows[0]["PurchaseOneView"].ToString();
+                    Session["POSPricetype"] = dtAppconfig.Rows[0]["POSPricetype"].ToString();
                     Session["SalesOneView"] = dtAppconfig.Rows[0]["SalesOneView"].ToString();
                     Session["ItemsperPage"] = dtAppconfig.Rows[0]["ItemsperPage"].ToString();
                     Session["Invoiceallowduplicateitem"] = dtAppconfig.Rows[0]["Invoiceallowduplicateitem"].ToString();

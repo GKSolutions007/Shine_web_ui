@@ -236,6 +236,12 @@ namespace ShineWeb.Controllers
                 }
                 dtValue = dtfsd > dtMax ? dtMax : dtfsd;
             }
+            else if (TypeID == 13)//F_SD with FSD MinDate
+            {
+                dtMin = dtFinancialdate;
+                dtMax = dtpF_ED > Date ? Date : dtpF_ED;
+                dtValue = dtFinancialdate;
+            }
             List<getsetdates> listdt = new List<getsetdates>();
             listdt.Add(new getsetdates
             {

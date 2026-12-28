@@ -12,7 +12,7 @@ function ToNameOnlyAutolist(list) {
 }
 
 function PaginatedAutocomplete(options) {
-
+    
     var inputId = options.inputId;
     // Opt-in per field: <input data-al-nameonly ...> shows ToNameOnlyAutolist(data).
     var nameOnly = $("#" + inputId).is("[data-al-nameonly]");
@@ -25,7 +25,7 @@ function PaginatedAutocomplete(options) {
     var listId = "pac_list_" + inputId;
     var statId = "pac_stat_" + inputId;
     var spinId = "pac_spin_" + inputId;
-
+    var alinfoId = "pac_alinfo_" + inputId;
     var $input = $("#" + inputId);
     $("#" + dropId).remove();
     $input.css("background-color", "var(--AutocompleteFieldBG)");
@@ -44,6 +44,7 @@ function PaginatedAutocomplete(options) {
         'border-top:1px solid #eee;background:#fafafa;',
         'display:flex;justify-content:space-between;">',
         '<span id="' + statId + '">Showing 0 items</span>',
+        '<span id="' + alinfoId + '"></span>',
         '<span id="' + spinId + '" style="display:none;color:#378ADD;">Loading…</span>',
         '</div>',
         '</div>'
@@ -160,11 +161,15 @@ function PaginatedAutocomplete(options) {
     }
 
     function updateStatus() {
+        //alinfoId
         $("#" + statId).text(
             state.hasMore
                 ? "Showing " + state.loaded + " of " + state.filtered.length
                 : "All " + state.filtered.length + " results shown"
         );
+        //startwithfieldname, autolistfilterwith
+        $("#" + alinfoId).text((autolistfilterwith ? "Start With" : "Contains") + " | " +
+            (startwithfieldname.charAt(0).toUpperCase() + startwithfieldname.slice(1).toLowerCase()))
     }
 
     function loadNext(afterLoad) {

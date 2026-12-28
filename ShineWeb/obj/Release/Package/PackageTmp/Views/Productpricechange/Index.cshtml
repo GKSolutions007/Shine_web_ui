@@ -935,8 +935,10 @@
     var Aurl = '@Session["APIurl"]';
     var itemorderby = '@Session["ItemOrderby"]';
     var EnableALStartWith = '@Session["ALSearchstartwith"]' == "1";
-    var autolistfilterwith = EnableALStartWith;
-    var startwithfield = itemorderby == "1" ? "code" : itemorderby == "2" ? "name" : "search";
+    //var autolistfilterwith = EnableALStartWith;
+    //var startwithfield = itemorderby == "1" ? "code" : itemorderby == "2" ? "name" : "search";
+    var autolistfilterwith = '@Session["GridALSearchstartwith"]' == "1";// true - start with, false - contains
+    var startwithfield = '@Session["GridItemOrderby"]' == "1" ? "code" : itemorderby == "2" ? "name" : "search";//Code , Name or search(code and name combained)
     var DecVal = '@Session["DecimalValues"]';
     @*var DefBranch = '@Session["DefaultBranch"]';*@
     LoadBranchByRoles();
@@ -1588,9 +1590,11 @@ function updateInputColumn(inputID, netValue) {
         if (event.altKey && (event.key == 's' || event.key == 'S')) {//Switch contains & startwith
             event.preventDefault();
             var fieldid = event.target.id;
-            var infomessage = "Search mode changed to&ensp;" + (autolistfilterwith ? "<h4><code>Contains </code></h4>" : "<h4><code>Start with</code></h4>");
-            autolistfilterwith = !autolistfilterwith;
+            var infomessage = "";// "Search mode changed to&ensp;" + (autolistfilterwith ? "<h4><code>Contains </code></h4>" : "<h4><code>Start with</code></h4>");
+
             if (fieldid == "txtProdName") {
+                infomessage = "Search mode changed to&ensp;" + (autolistfilterwith ? "<h4><code>Contains </code></h4>" : "<h4><code>Start with</code></h4>");
+                autolistfilterwith = !autolistfilterwith;
                 showInfoSnackbar(infomessage);
                 PaginatedAutocomplete({
                     inputId: "txtProdName",
@@ -1618,8 +1622,8 @@ function updateInputColumn(inputID, netValue) {
         else if (event.altKey && (event.key == 'a' || event.key == 'A')) {//change search field
             event.preventDefault();
             var fieldid = event.target.id;
-            startwithfield = (startwithfield == "code" ? "name" : startwithfield == "search" ? "code" : "search");
             if (fieldid == "txtProdName") {
+                startwithfield = (startwithfield == "code" ? "name" : startwithfield == "search" ? "code" : "search");
                 showInfoSnackbar("Search field changed to&ensp; <h4><code>'" + startwithfield + "'</code></h4>");
                 if (startwithfield == "code") {
                     TempAL.sort(function (a, b) {

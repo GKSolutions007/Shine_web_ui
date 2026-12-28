@@ -756,8 +756,11 @@
     var ItemALEnterClicked = false;
     var itemorderby = '@Session["ItemOrderby"]';
 var EnableALStartWith = '@Session["ALSearchstartwith"]' == "1";
-var autolistfilterwith = EnableALStartWith;
-    var startwithfield = itemorderby == "1" ? "code" : itemorderby == "2" ? "name" : "search";
+// var autolistfilterwith = EnableALStartWith;
+    //     var startwithfield = itemorderby == "1" ? "code" : itemorderby == "2" ? "name" : "search";
+    var autolistfilterwith =  '@Session["GridALSearchstartwith"]' == "1";;// true - start with, false - contains
+    var startwithfield = '@Session["GridItemOrderby"]' == "1" ? "code" : itemorderby == "2" ? "name" : "search";//Code , Name or search(code and name combained)
+
     Shortcutkeysformname = "Barcodeprint";
     GetColumnSettingsData(2, 40, 1, true);
 
@@ -944,6 +947,15 @@ var autolistfilterwith = EnableALStartWith;
                     }
                     TempAL.push(al);
                 });
+                if (startwithfield == "code") {
+                    TempAL.sort(function (a, b) {
+                        return a.code.localeCompare(b.code);
+                    });
+                } else {
+                    TempAL.sort(function (a, b) {
+                        return a.name.localeCompare(b.name);
+                    });
+                }
             }
         });
     }
@@ -1028,7 +1040,7 @@ var autolistfilterwith = EnableALStartWith;
 
                         }
                     }
-                    
+
                     //}, 100);
                     var trkivYN = items.TrackInventory ? 1 : 0;
                     var batchYN = items.TrackBatch ? 1 : 0;
@@ -1041,7 +1053,7 @@ var autolistfilterwith = EnableALStartWith;
                     var DefQty = BatchCount > 0 ? 1 : trkivYN == 1 ? 0 : 1;
                     $("#lblBatchItemName").text(items.Name);
                     $("#txtItemRowIndex").val(rowindex);
-                    
+
                     gridrow.patch(rowindex, {
                         productID: +items.ProdID || 0, ApponMRPCum: dApponMRPCum, MRPonTaxAmt: dMRPonTax, itemName: items.Name, code: items.Code,
                         stock: alSelectitem.abs, freestock: alSelectitem.absfree, InventoryID: btInventoryID, PriceID: items.BarcodePriceId,
@@ -1064,7 +1076,7 @@ var autolistfilterwith = EnableALStartWith;
                         TableBatch.column(7).visible(trkpkd);
                         $(".modalBatch").css("width", "30%");
                         if (trkpkd)
-                            $(".modalBatch").css("width", "35%");                       
+                            $(".modalBatch").css("width", "35%");
                         if (TableBatch) TableBatch.columns.adjust().draw();
                     }, 300);
                     if (BatchCount == 0 && trkivYN == 1) {
@@ -1160,7 +1172,7 @@ var autolistfilterwith = EnableALStartWith;
                     var prpkd = currentrowdata.pkd == null ? "" : currentrowdata.pkd;
                     var prexp = currentrowdata.expiry == null ? "" : currentrowdata.expiry;
                     var prmrp = currentrowdata.mrp;
-                    
+
                     TableBatch.rows('.selected').nodes().each((row) => row.classList.remove('selected'));
                     $("#tblBatch tbody tr").each(function (e) {
                         var Batchrowdata = TableBatch.row($(this)).data();
@@ -1183,9 +1195,9 @@ var autolistfilterwith = EnableALStartWith;
                 }
             }
         });
-    }    
+    }
     function EditItemBatch(row, rowindex) {
-        ItemALEnterClicked = false;      
+        ItemALEnterClicked = false;
         var inventid = row.InventoryID;
         var TrkInv = row.TrkInvYN;
         var TrkBtch = row.TrkBatchYN;
@@ -1202,7 +1214,7 @@ var autolistfilterwith = EnableALStartWith;
         var prodname = row.itemName;
         $("#lblBatchItemName").text(prodname);
         $("#txtItemRowIndex").val(rowindex);
-        
+
         //function GetItemBatchData(ProdID,nPriceID,nTrkBatch = 0,nTrkpkd = 0, dConvFact = 1,nInventoryID = 0) {
         if (TrkInv == 1) {
             var invid = $("#txtID").val() != "" ? $("#txtID").val() : "0";
@@ -1211,7 +1223,7 @@ var autolistfilterwith = EnableALStartWith;
             showErrorSnackbar("No batch for Inventory no product");
         }
     }
-   
+
     function getSalesMRPontax(MRP) {
         var dTaxAmt = 0;
         var dApponMRPCum = arrSalesTaxDetails.filter(t => t.AppOn == -1).reduce((sum, tx) => sum + (tx.CumulativeTax || 0), 0);
@@ -1320,9 +1332,9 @@ var autolistfilterwith = EnableALStartWith;
         }, 'itemsProd');
 
         modal.hide();
-    }    
+    }
     var SelRowIndex = -1;
-   
+
     var ProdGridChange = false;
 
     $('#btnFilter').click(function (e) {
@@ -1405,7 +1417,7 @@ var autolistfilterwith = EnableALStartWith;
                                         $(".dvDocuments").hide();
                                         $("#btnTVariant").hide();
                                         ClearForm();
-                                        
+
                                         setTimeout(() => {
                                             var DocDate = $("#dtpDate").val();
                                             var Branch = $("#cmbBranch").val();
@@ -1484,7 +1496,7 @@ var autolistfilterwith = EnableALStartWith;
             Gridautofocus();
         }, 1000);
     }
-    
+
     var arrBaseProductBatchInfo = [];
 
     //~Close
@@ -1611,7 +1623,7 @@ var autolistfilterwith = EnableALStartWith;
         var ItemGridData = G.getData();
         $.each(ItemGridData, function (i, itemrow) {
             if (itemrow.productID > 0 && itemrow.qty > 0) {
-  
+
                 ProductArray.push({
                     ProdID: itemrow.productID,
                     InventoryId: itemrow.InventoryID,
@@ -1684,7 +1696,7 @@ var autolistfilterwith = EnableALStartWith;
                                     //console.log("Bar print trigger error : ", ex);
                                 }
                             },1500);
-                            ClearForm();                          
+                            ClearForm();
                         }
                         else if (items.ID == "0") {//Qty Mismatched
                             showErrorSnackbar(items.Message);
@@ -1773,7 +1785,6 @@ var autolistfilterwith = EnableALStartWith;
                         startwitfieldname: startwithfield,
                         enablefilterstartwith: autolistfilterwith,
                         onSelect: function (item) {
-
                             ItemALEnterClicked = true;
                             $("#" + FID).val(item.code);
                             $("#txtTempABS").val(item.ABS + item.Location);
@@ -1784,7 +1795,7 @@ var autolistfilterwith = EnableALStartWith;
                     });
                 });
             }
-            if (/^itemName\[\d+\]$/.test(fieldname))            
+            if (/^itemName\[\d+\]$/.test(fieldname))
             {
                 showInfoSnackbar(infomessage);
                 ReLoadProductAutolists();
@@ -1816,7 +1827,7 @@ var autolistfilterwith = EnableALStartWith;
                     });
                 });
             }
-            if (/^itemName\[\d+\]$/.test(fieldname))            
+            if (/^itemName\[\d+\]$/.test(fieldname))
             {
                 startwithfield = (startwithfield == "code" ? "name" : startwithfield == "search" ? "code" : "search");
                 if (startwithfield == "code") {
@@ -2003,7 +2014,7 @@ var autolistfilterwith = EnableALStartWith;
                 break;
             }
         }
-    }    
+    }
 </script>
 <script title="tempdata">
     /* Item master used by the item-name autocomplete in every grid row.
@@ -2099,14 +2110,14 @@ var autolistfilterwith = EnableALStartWith;
             //   if(n)this.go(n)
             //   }
             
-            if (e.altKey && (e.key == 'a')) {
+            if (e.altKey && (e.key == 'a123')) {
                 if (el.dataset.key === 'itemName') {
                     startwithfield = (startwithfield == "code" ? "name" : startwithfield == "search" ? "code" : "search");
                     showInfoSnackbar("Search field changed to&ensp; <h4><code>'" + startwithfield + "'</code></h4>");
                     ReLoadProductAutolists();
                 }
             }
-            if (e.altKey && (e.key == 's')) {
+            if (e.altKey && (e.key == 's123')) {
                 if (el.dataset.key === 'itemName') {
                     var infomessage = "Search mode changed to&ensp;" + (autolistfilterwith ? "<h4><code>Contains </code></h4>" : "<h4><code>Start with</code></h4>");
                     autolistfilterwith = !autolistfilterwith;
