@@ -84,6 +84,7 @@ namespace ShineWeb.Controllers
                     Session["SelectinvoiceinSR"] = dtAppconfig.Rows[0]["SelectinvoiceinSR"].ToString();
                     Session["FilterDateType"] = dtAppconfig.Rows[0]["FilterDate"].ToString();
                     Session["PurchaseOneView"] = dtAppconfig.Rows[0]["PurchaseOneView"].ToString();
+                    Session["POSPricetype"] = dtAppconfig.Rows[0]["POSPricetype"].ToString();
                     Session["SalesOneView"] = dtAppconfig.Rows[0]["SalesOneView"].ToString();
                     Session["ItemsperPage"] = dtAppconfig.Rows[0]["ItemsperPage"].ToString();
                     Session["Invoiceallowduplicateitem"] = dtAppconfig.Rows[0]["Invoiceallowduplicateitem"].ToString();
