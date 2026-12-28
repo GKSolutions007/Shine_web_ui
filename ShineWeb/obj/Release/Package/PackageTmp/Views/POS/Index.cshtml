@@ -21,7 +21,7 @@
 <script src="~/Autocomplete/GKBSautocomplete.js"></script>
 <header><link rel="stylesheet" href="~/Content/index.css"></header>
 <link href="~/Content/TransGrid/quotation.css" rel="stylesheet" />
-<link href="~/Content/posstyle.css" rel="stylesheet" />
+<link href="~/Content/posstyle.css?v=@DateTime.Now.Ticks" rel="stylesheet" />
 
 <style>
     /* --- Floating label --- */
@@ -46,6 +46,15 @@
         cursor: text;
         pointer-events: none;
         font-family: sans-serif;
+    }
+    .gdInput {
+        width: 100%;
+        border-width: 0 0 .1px 0;
+        border-color: #e0d6d6;
+        padding: 3px 7px !important;
+        font-size: 12px !important;
+        height: 28px !important;
+        line-height: 1.4 !important;
     }
 </style>
 <body>
@@ -88,8 +97,12 @@
             <section class="card">
                 <div class="entry">
                     <input hidden id="txtProductID" class="FormclrField" />
-                    <label>Customer<input id="txtCustomerName" class="FormclrField" placeholder="Select customer" autocomplete="off"></label>
-                    <label class="find">Item name<input id="txtItemNames" autocomplete="off" placeholder="Type a name (F2)"><div id="sug" hidden></div></label>
+                    <label>Customer<span class="ig"><button type="button" id="opencustomer" class="ig-btn" tabindex="-1" title="Open customer (Alt+F8)"><i class="bi bi-box-arrow-up-right"></i></button><input id="txtCustomerName" class="FormclrField" placeholder="Select customer" autocomplete="off"></span></label>
+                    <label class="find">
+                        Item name<span class="ig"><button type="button" id="openproduct" class="ig-btn" tabindex="-1" title="Open product (Alt+F8)"><i class="bi bi-box-arrow-up-right"></i></button><input id="txtItemNames" autocomplete="off" placeholder="Type a name (F2)"></span>
+
+                        <div id="sug" hidden></div>
+                    </label>
 
 
                     <label>MRP<input disabled readonly type="number" id="txtMRP" min="0" step="0.01" class="txtsettag"></label>
@@ -168,7 +181,7 @@
             <nav class="actions posmain">
                 <div class="pos-left">
                     <button id="bCols" title="Column settings" class="save">⚙</button>
-                    <button type="button" class="btn btn-sm btn-draft-style" id="btnViewPOSDrafts"><i class="bi bi-journal-text"></i> View Draft</button>
+                    <button type="button" class="btn btn-sm btn-draft-style d-none" id="btnViewPOSDrafts"><i class="bi bi-journal-text"></i> View Draft</button>
                 </div>
                 <div class="pos-right">
                     <button type="button" class="btn btn-sm btn-clear-style" id="btnClear"><i class="glyphicon glyphicon-refresh"></i> Clear(F6)</button>
@@ -302,7 +315,7 @@
                             <tr>
                                 <td>
                                     <span class="form-label">
-                                        <input type="number" txttag="0" class="form-control FormclrField txtsettag" id="txtPMPTotal" disabled readonly/>
+                                        <input type="number" txttag="0" class="form-control FormclrField txtsettag" id="txtPMPTotal" disabled readonly />
                                         <label class="labelup">Net Amount</label>
                                     </span>
                                 </td>
@@ -320,7 +333,7 @@
                                 </td>
                                 <td>
                                     <span class="form-label">
-                                        <input type="number" txttag="0" class="form-control FormclrField txtsettag" id="txtPMPBalance" disabled readonly/>
+                                        <input type="number" txttag="0" class="form-control FormclrField txtsettag" id="txtPMPBalance" disabled readonly />
                                         <label class="labelup">Balance</label>
                                     </span>
                                 </td>
@@ -347,6 +360,34 @@
                     <button type="button" class="btn btn-clear-style" id="btnPaymentClear"><i class="bi bi-arrow-counterclockwise"></i> Clear</button>
                     <button type="button" class="btn btn-save-style" id="btnPaymentAccept"><i class="bi bi-check2-circle"></i> Accept</button>
                     <button type="button" class="btn btn-close-style" id="btnPaymentClose"><i class="bi bi-x-circle"></i> Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Credit Limit Password Modal -->
+    <div class="modal fade" id="mymodalCreditLimPassword" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+        <div class="modal-dialog modal-md modal-dialog-scrollable" style="width:auto;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" style="color:black;"><b>Credit Limit Confirmation</b></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <table class="table table-bordered" id="tblCreditLimPassword" style="width:100%">
+                        <thead>
+                            <tr>
+                                <th style="width:0%;">ID</th>
+                                <th style="width:60%;">Description</th>
+                                <th style="width:20%;">Limit Value</th>
+                                <th style="width:20%;">Password</th>
+                            </tr>
+                        </thead>
+                    </table>
+                </div>
+                <div class="modal-footer" style="background-color:skyblue;">
+                    <button type="button" class="btn btn-clear-style" id="btnCreditLimPasswordClear"><i class="glyphicon glyphicon-refresh"></i> Clear</button>
+                    <button type="button" class="btn btn-save-style" id="btnCreditLimPasswordAccept"><i class="glyphicon glyphicon-saved"></i> Accept</button>
+                    <button type="button" class="btn btn-close-style" id="btnCreditLimPasswordClose"><i class="bi bi-x-circle"></i> Close</button>
                 </div>
             </div>
         </div>
@@ -560,6 +601,15 @@ var TableProductInfo = $('#tblProductInfo').DataTable({
         "columnDefs": [{ "targets": [0], "visible": false, searchable: false }, { "targets": [1], width: "11%" }, { "targets": [2], width: "11%" }, { "targets": [3], width: "16%" }, { "targets": [4], width: "17%" }
             , { "targets": [5], width: "9%" }, { "targets": [6], width: "10%" }, { "targets": [7], width: "26%" }],
     });
+var TableCreditLimPassword = $('#tblCreditLimPassword').DataTable({
+    "bFilter": false,
+    "bSearchable": false,
+    "bInfo": false,
+    "bPaginate": false,
+    "ordering": false,
+    scrollY: "250px",
+    "columnDefs": [{ "targets": [0], "visible": false, searchable: false }],
+});
     // Run after modal opens (Data Table columns adjust fires first)
     document.getElementById('ModelBatchinfo') &&
         document.getElementById('ModelBatchinfo').addEventListener('shown.bs.modal', function () {
@@ -575,6 +625,13 @@ var TableProductInfo = $('#tblProductInfo').DataTable({
             }
             initProductInfoResize();
         });
+// Run after modal opens (Data Table columns adjust fires first)
+document.getElementById('mymodalCreditLimPassword') &&
+    document.getElementById('mymodalCreditLimPassword').addEventListener('shown.bs.modal', function() {
+        if (typeof TableCreditLimPassword !== 'undefined') {
+            TableCreditLimPassword.columns.adjust().draw();
+        }
+    });
     var Batchmodal = new bootstrap.Modal(document.getElementById("ModelBatchinfo"));
 $('#btnBatchInfoClose').click(function (e) {
     Batchmodal.hide();
@@ -588,6 +645,16 @@ var modalPayment = new bootstrap.Modal(document.getElementById('myModalPayment')
 
 $('#btnPaymentClose').click(function(e) {
     modalPayment.hide();
+});
+var modalCreditLimPassword = new bootstrap.Modal(document.getElementById("mymodalCreditLimPassword"));// document.getElementById("mymodalCreditLimPassword");
+
+$('#btnCreditLimPasswordClose').click(function(e) {
+    modalCreditLimPassword.hide();
+});
+$('#btnCreditLimPasswordClear').click(function() {
+    $("#tblCreditLimPassword tbody tr").each(function() {
+        $(this).find("input").val("");
+    });
 });
 $('#icViewPmDetails').click(function(e) {
     var pmid = $("#cmbPaymentmode").val();
@@ -1167,9 +1234,9 @@ var productTempbatches = [];
         return dTaxAmt;
     }
     var SelectedItemdata = [], SelectedItemfullbatch = [], SelectedItembatchonly = [];
-    function loadselectedproductdetail(alSelectitem) {
+    function loadselectedproductdetail(alSelectitem,strSelItemcode = "") {
         var CustID = $("#txtCustomerID").val() != "" ? $("#txtCustomerID").val() : 0;
-        var itemcode = alSelectitem.code;
+        var itemcode = alSelectitem != null ? alSelectitem.code : strSelItemcode;
         $.ajax({
             url: Aurl + "invoice/get",
             type: 'get',
@@ -1465,6 +1532,69 @@ var productTempbatches = [];
             $("#txtItemNames").select();
         }
     });
+    // 👇 Function to apply keydown listener to all input elements in the table
+    function setupArrowKeyNavigationforPasswordTable() {
+        if ($('#tblCreditLimPassword').length) {
+            const allInputs = document.querySelectorAll('#tblCreditLimPassword tbody input');
+            allInputs.forEach((input, index) => {
+                input.onkeydown = function (e) {
+                    const currentRow = input.closest('tr');
+                    if (currentRow) {
+                        const inputIndex = Array.from(currentRow.querySelectorAll('input')).indexOf(input);
+                        var hasclass = $(this).is('.gkbsautocomplete, .ui-autocomplete-input');//$(this).hasClass('ui-autocomplete-input');
+                        if (e.key === 'ArrowDown') {
+                            if (!ModalState) {
+                                const nextRow = currentRow.nextElementSibling;
+                                if (nextRow) {
+                                    const nextInputs = nextRow.querySelectorAll('input');
+                                    if (nextInputs[inputIndex]) nextInputs[inputIndex].focus();
+                                    e.preventDefault();
+                                }
+                            }
+                        }
+                        if (e.key === 'ArrowUp') {
+
+                            if (!ModalState) {
+                                const prevRow = currentRow.previousElementSibling;
+                                if (prevRow) {
+                                    const prevInputs = prevRow.querySelectorAll('input');
+                                    if (prevInputs[inputIndex]) prevInputs[inputIndex].focus();
+                                    e.preventDefault();
+                                }
+                            }
+
+                        }
+                        if (!e.shiftKey && e.key === 'Enter') {
+                            //console.log("Item row select enter 0");
+                            var lencls = $('.ui-menu-item').length;
+                            const allInputsList = Array.from(document.querySelectorAll('#tblCreditLimPassword tbody input:not([disabled])'));
+                            const currentInputIndex = allInputsList.indexOf(input);
+                            const nextInput = allInputsList[currentInputIndex + 1];
+                            if (nextInput) {
+                                //console.log("Item row select enter 1");
+                                nextInput.focus();
+                            } else {
+                                $("#btnCreditLimPasswordAccept").focus();
+                            }
+                            e.preventDefault();
+                        }
+                        if (e.shiftKey && e.key === 'Enter') {
+                            const allInputsList = Array.from(document.querySelectorAll('#tblCreditLimPassword tbody input:not([disabled])'));
+                            const currentInputIndex = allInputsList.indexOf(input);
+                            const nextInput = allInputsList[currentInputIndex - 1];
+
+                            if (nextInput) {
+                                nextInput.focus();
+                            } else {
+                                $("#btnCreditLimPasswordAccept").focus();
+                            }
+                            e.preventDefault();
+                        }
+                    }
+                };
+            });
+        }
+    }
 function ResetItemSelection() {
     $("#txtItemNames").val(""); $("#txtProductID").val("");
     $("#txtItemRowIndex").val("");
@@ -2006,7 +2136,8 @@ function ProductInfoPopup(nProdID) {
         nIsDraft = 0;
         BatchAcceptArray = [];
         TempProd = [];
-
+        $("#cmbPaymentmode").val(8)
+        applyPayMode();
         setTimeout(() => {
             var DocDate = $("#dtpDate").val();
             var Branch = $("#cmbBranch").val();
@@ -2021,6 +2152,74 @@ function ProductInfoPopup(nProdID) {
             ConfirmDialogMsg("Do you want to save data?");
         } else {
             SaveData(1);
+        }
+    });
+    var CreditLimValidate = false;
+    var CreditLimitPassword = [];
+    $('#btnCreditLimPasswordAccept').click(function (e) {
+        var IsValid = true;
+        CreditLimitPassword = []
+        $("#tblCreditLimPassword tbody tr").each(function () {
+            var rowdata = TableCreditLimPassword.row($(this)).data();
+            var PWDID = rowdata[0];
+            var Pwd = "";
+            $(this).css("color", "black");
+            $(this).find("input").each(function (index) {
+                $(this).css("border-color", "black");
+                if ($(this).val() == "") {
+                    IsValid = false;
+                    $(this).css("border-color", "red");
+                }
+                else {
+                    Pwd = $(this).val();
+                }
+            });
+            var p = {
+                "ID": PWDID,
+                "Passwords": Pwd
+            }
+            CreditLimitPassword.push(p);
+        });
+        if (IsValid) {
+            var lstPWD = {
+                "lstConfigPasswords": CreditLimitPassword
+            }
+            $.ajax({
+                url: Aurl + "invoice/verifycreditlimit",
+                type: 'POST',
+                contentType: 'application/json; charset=utf-8',
+                data: JSON.stringify(lstPWD),
+                xhrFields: {
+                    withCredentials: true
+                },
+                success: function (data) {
+                    if (data.length > 0) {
+                        CreditLimValidate = false;
+                        $.each(data, function (i, items) {
+                            $("#tblCreditLimPassword tbody tr").each(function () {
+                                var rowdata = TableCreditLimPassword.row($(this)).data();
+                                var PWDID = rowdata[0];
+                                //$(this).css("color", "black");
+                                if (PWDID == items.ID) {
+                                    $(this).find('td').css("color", "red");
+                                    showErrorSnackbar(items.Message);
+                                }
+                            });
+                        });
+                    }
+                    else {
+                        CreditLimValidate = true;
+                        modalCreditLimPassword.hide();
+                        if (cfFocus != 3) {
+                            ConfirmDialogMsg("Do you want to save data?");
+                        } else {
+                            SaveData(1);
+                        }
+                    }
+                }
+            });
+        } else {
+            showErrorSnackbar("Passowrd should not be empty");
         }
     });
     function SaveValidation(SaveMode) {
@@ -2310,11 +2509,11 @@ function addProdinArray() {
                 "SalePrice": itemrow.priceExcl,
                 "MRP": itemrow.mrp,
                 "ProdDiscPern": itemrow.prodPct,
-                "TradeDiscPern": 0,
-                "AddnlDiscPern": itemrow.addPct,
                 "ProdDiscAmt": itemrow.prodAmt,
+                "TradeDiscPern": 0,
+                "AddnlDiscPern": 0,                
                 "TradeDiscAmt": 0,
-                "AddnlDiscAmt": itemrow.addAmt,
+                "AddnlDiscAmt": 0,
                 "GrossAmt": itemrow.gross,
                 "GoodsAmt": itemrow.goods,
                 "TaxAmt": itemrow.taxAmt,
@@ -2480,12 +2679,62 @@ function addProdinArray() {
                     }
                 }
             });
-        }
     }
+}
+var Url = '@Session["url"].ToString()';
+$("#opencustomer").click(function(e) {
+    var nPartyID = $("#txtCustomerID").val() != "" ? $("#txtCustomerID").val() : 0;
+    vw = window.innerWidth;
+    vh = window.innerHeight;
+    //var ProdUrl = Url + "CustomerMaster?name=rr5Wddu2buz5UA%2BG9dT9Ucj%2FeOlQpQPpxXStNyfzZdQ%3D&strFormID=9PmmH5xzgb%2BC08uj8hAzfA%3D%3D&TypeID=BOII5FUynjpl5RZJJ8nW1g==&TranID=jJOtHsRVwYECOhoiBc69dA%3D%3D&ID=" + nPartyID;
+    //window.open(ProdUrl, "_blank", "width=" + vw + ",height=" + vh + ",scrollbars=yes,resizable=yes");
+    const hasPermission = nPartyID == 0
+        ? checkAddEditPermission("103")
+        : checkAddEditPermission("104");
+    if (hasPermission) {
+        var ProdUrl = Url + "CustomerMaster?name=rr5Wddu2buz5UA%2BG9dT9Ucj%2FeOlQpQPpxXStNyfzZdQ%3D&strFormID=9PmmH5xzgb%2BC08uj8hAzfA%3D%3D&TypeID=BOII5FUynjpl5RZJJ8nW1g==&TranID=jJOtHsRVwYECOhoiBc69dA%3D%3D&ID=" + nPartyID;
+        window.open(ProdUrl, "_blank", "width=" + vw + ",height=" + vh + ",scrollbars=yes,resizable=yes");
+    }
+    else {
+        showErrorSnackbar("You don't have pemission for &ensp;<h4><code> " + (nPartyID == 0 ? "Add" : "Edit") + " Customer </code></h4>");
+    }
+});
+
+$("#openproduct").click(function(e) {
+    // $("#txtItemNames").val(item.name);
+    // $("#txtProductID").val(item.id);
+    var nProd = $("#txtProductID").val() != "" ? $("#txtProductID").val() : 0;
+    vw = window.innerWidth;
+    vh = window.innerHeight;
+    const hasPermission = nProd == 0
+        ? checkAddEditPermission("111")
+        : checkAddEditPermission("112");
+    if (hasPermission) {
+        var ProdUrl = Url + "ProductMaster?name=dFLU9MS0CpfVS5wW5G17EQ%3D%3D&strFormID=RjZMX%2BX6NiPSRFI2WDoZJA%3D%3D&TypeID=BOII5FUynjpl5RZJJ8nW1g==&TranID=jJOtHsRVwYECOhoiBc69dA%3D%3D&ID=" + nProd;
+        window.open(ProdUrl, "_blank", "width=" + vw + ",height=" + vh + ",scrollbars=yes,resizable=yes");
+    }
+    else {
+        showErrorSnackbar("You don't have pemission for &ensp;<h4><code>" + (nProd == 0 ? "Add" : "Edit") + " Product</code></h4>")
+    }
+
+});
     document.addEventListener("keydown", function (event) {
+        if (event.altKey && event.key == 'F8') {
+            event.preventDefault();
 
+            switch (event.target.id) {
+
+                case "txtItemNames":
+                    $("#openproduct").trigger("click");
+                    break;
+
+                case "txtCustomerName":
+                    $("#opencustomer").trigger("click");
+                    break;
+
+            }
+        }
         if (event.code == "Space") {
-
             var fid = event.target.id;
             var fname = event.target.name;
             var fvalue = event.target.value;
@@ -2672,6 +2921,29 @@ function addProdinArray() {
             InfoDialogMsg(alinfo, "Autolist property");
         }
     });
+// Add this once on page load in your invoice JS
+    window.addEventListener("message", function (event) {
+        var data = event.data;
+        if (data && data.source === "txtItemNames") {
+            var ProductID = data.productid;
+            var code = data.productcode;
+            var name = data.productname;
+
+            loadselectedproductdetail(null, code);
+            setTimeout(() => {
+                GetProductList()
+            }, 500);
+        }
+        else if (data && data.source === "CustomerMaster") {
+            var customerID = data.customerid;
+            var code = data.customercode;
+            var name = data.customername;
+            $("#txtCustomerName").val(name);
+            $("#txtCustomerID").val(customerID);
+            // ✅ Use the returned values — example:
+            GetCustomerList();
+        }
+    });
 </script>
 <script title="grid.js">
     var uomlist = [{
@@ -2801,23 +3073,7 @@ function addProdinArray() {
                 else {
                     showErrorSnackbar("Select valid Product");
                 }
-            }
-            if (e.altKey && (e.key == 'a123' || event.key == 'A123')) {
-                if (el.dataset.key === 'itemName') {
-                    startwithfield = (startwithfield == "code" ? "name" : startwithfield == "search" ? "code" : "search");
-                    //showSuccessSnackbar("Alt + A from grid keydown method, Field : " + startwithfield);
-                    showInfoSnackbar("Search field changed to&ensp; <h4><code>'" + startwithfield + "'</code></h4>");
-                    ReLoadProductAutolists();
-                }
-            }
-            if (e.altKey && (e.key == 's123' || event.key == 'S123')) {
-                if (el.dataset.key === 'itemName') {
-                    var infomessage = "Search mode changed to&ensp;" + (autolistfilterwith ? "<h4><code>Contains </code></h4>" : "<h4><code>Start with</code></h4>");
-                    autolistfilterwith = !autolistfilterwith;
-                    showInfoSnackbar(infomessage);
-                    ReLoadProductAutolists();
-                }
-            }
+            }            
             if (k === 'Enter') {
                 e.preventDefault();
                 if (!e.shiftKey && el.dataset.key === 'qty') {                       // Enter on Qty -> Item Name of the NEXT row
@@ -3309,8 +3565,7 @@ function addProdinArray() {
                         options: r => uomsOf(r).map(u => ({ v: u.ID, t: u.Name, attrs: { cf: u.ConvRate } }))
                     }]
                 },
-                { id: 'prodPct', title: 'Prod % / ₹', width: 90, total: 'prodAmt', controls: dual('prod') },
-                { id: 'addPct', title: 'Addnl % / ₹', width: 90, total: 'addAmt', controls: dual('add') },
+                { id: 'prodPct', title: 'Prod % / ₹', width: 90, total: 'prodAmt', controls: dual('prod') },                
                 { id: 'goods', title: 'Goods ₹', width: 90, total: 'goods', controls: [{ type: 'label', key: 'goods' }] },
                 { id: 'gross', title: 'Gross ₹', width: 90, total: 'gross', controls: [{ type: 'label', key: 'gross' }] },
                 {
