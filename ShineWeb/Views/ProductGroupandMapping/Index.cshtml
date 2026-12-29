@@ -123,6 +123,22 @@
         opacity: 1 !important;
         margin: 8px 0 !important;
     }
+
+    .pg-footer {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 8px 20px;
+        text-align: right;
+        background: azure;
+        border-top: 1px solid #ccc;
+        z-index: 100;
+    }
+
+    #dvMainTable {
+        padding-bottom: 60px;
+    }
 </style>
 
 
@@ -198,7 +214,7 @@
                         </span>
 
                         <div class="d-flex gap-2">
-                            <button type="button" class="btn btn-danger flex-fill" id="btnReset">Reset</button>
+                            <button type="button" class="btn btn-danger flex-fill" id="btnClearFilter">Clear</button>
                             <button type="button" class="btn btn-success flex-fill" id="btnLoad">Load</button>
                         </div>
                     </div>
@@ -224,8 +240,9 @@
                         </tr>
                     </thead>
                 </table>
-                <div class="text-end mt-2">
+                <div class="pg-footer">
                     <button type="button" class="btn btn-save-style" id="btnSave">Save</button>
+                    <button type="button" class="btn btn-danger" id="btnReset">Reset</button>
                 </div>
             </div>
 
@@ -266,7 +283,7 @@ var TableProducts = $('#tblProductMapping').DataTable({
         $('.chkAll').prop('checked', false);
     });
 
-    var selectedItems = []; 
+    var selectedItems = [];
     var tickedIds = new Set();
 
     $('#dvMainTable').on('change', '.chkItem', function () {
@@ -286,27 +303,25 @@ var TableProducts = $('#tblProductMapping').DataTable({
     var viewModal = new bootstrap.Modal(document.getElementById('modalItems'));
 
     $('.tab-add').click(function () {
-        var ticked = [], hasDup = false;
+        var ids = new Set(selectedItems.map(function (s) { return String(s.ProductID); }));
+        var added = 0, skipped = 0;
 
         TableProducts.rows().every(function () {
-            var tr = $(this.node()), item = this.data();
-            tr.removeClass('dup');
-            if (!tr.find('.chkItem').is(':checked')) return;
+            var item = this.data();
+            if (!$(this.node()).find('.chkItem').is(':checked')) return;
 
-            if (selectedItems.some(s => s.ProductID == item.ProductID)) {
-                tr.addClass('dup');
-                hasDup = true;
-            }
-            ticked.push(item);
+            if (ids.has(String(item.ProductID))) { skipped++; return; }
+
+            ids.add(String(item.ProductID));
+            selectedItems.push(item);
+            added++;
         });
 
-        if (ticked.length == 0) { showErrorSnackbar("Select at least one product"); return; }
-        if (hasDup) { showErrorSnackbar("Product already selected"); return; }
+        if (added + skipped == 0) { showErrorSnackbar("Select at least one product"); return; }
 
-        selectedItems = selectedItems.concat(ticked);
         tickedIds.clear();
         TableProducts.clear().draw();
-        showSuccessSnackbar(ticked.length + " item(s) added");
+        showSuccessSnackbar(added + " item(s) added" + (skipped ? ", " + skipped + " already there" : ""));
     });
 
     var tblView = $('#tblView').DataTable({
@@ -371,23 +386,39 @@ var TableProducts = $('#tblProductMapping').DataTable({
 
     var productGroupID = 0;
 
-    $.ajax({
-        url: Aurl + "productgroup/get",
-        type: 'get',
-        xhrFields: { withCredentials: true },
-        success: function (data) {
-            var arrGroup = $.map(data || [], function (g) {
-                return { id: g.ID, name: g.Name, label: g.Name };
-            });
+    function loadGroups(done) {
+        $.ajax({
+            url: Aurl + "productgroup/get",
+            type: 'get',
+            xhrFields: { withCredentials: true },
+            success: function (data) {
+                var arrGroup = $.map(data || [], function (g) {
+                    return { id: g.ID, name: g.Name, label: g.Name };
+                });
+                PaginatedAutocomplete({
+                    inputId: "txtProductGroup",
+                    data: arrGroup,
+                    startwitfieldname: "name",
+                    enablefilterstartwith: autolistfilterwith,
+                    onSelect: function (item) { productGroupID = item.id; loadSaved(item.id); }
+                });
+                if (done) done();
+            }
+        });
+    }
+    loadGroups();
 
-            PaginatedAutocomplete({
-                inputId: "txtProductGroup",
-                data: arrGroup,
-                startwitfieldname: "name",
-                enablefilterstartwith: autolistfilterwith,
-                onSelect: function (item) { productGroupID = item.id; }
-            });
-        }
+    window.addEventListener("message", function (event) {
+        if (event.origin !== window.location.origin) return;
+        var data = event.data;
+        if (!data || !data.id || !data.name) return;
+
+        loadGroups(function () {
+            var isOtherGroup = data.id != productGroupID;
+            $('#txtProductGroup').val(data.name);
+            productGroupID = data.id;
+            if (isOtherGroup) loadSaved(data.id);
+        });
     });
 
     $('#txtProductGroup').on('input', function () { productGroupID = 0; });
@@ -397,6 +428,9 @@ var TableProducts = $('#tblProductMapping').DataTable({
     }
 
     $('#btnLoad').click(function () {
+        if (TableProducts.rows().count() > 0 &&
+            !confirm("Do you want to clear existing item list data and reload?")) return;
+        tickedIds.clear();
         $.ajax({
             url: Aurl + "productgroup/getitems",
             type: 'get',
@@ -415,6 +449,175 @@ var TableProducts = $('#tblProductMapping').DataTable({
         });
     });
 
+    function SaveData() {
+        if (!(productGroupID > 0)) { showErrorSnackbar("Select a product group from the list"); return; }
+        if (selectedItems.length == 0) { showErrorSnackbar("Add at least one item"); return; }
+
+        var btn = $('#btnSave').prop('disabled', true);
+
+            $.ajax({
+        url: Aurl + "productgroup/save",
+        type: 'post',
+        data: {
+            ProductGroupID: productGroupID,
+            ProductID: selectedItems.map(function (s) { return s.ProductID; }).join(','),
+            UserID: '@Session["LoginUserID"]'
+        },
+                xhrFields: { withCredentials: true },
+                success: function () {
+                    showSuccessSnackbar("Saved successfully");
+                    setTimeout(function () { location.reload(); }, 1500);
+                },
+                error: function (xhr) {
+                    console.log("Save failed:", xhr.status, xhr.responseText);
+                    showErrorSnackbar("Save failed");
+                },
+                complete: function (xhr, status) { if (status != "success") btn.prop('disabled', false); }
+            });
+    }
+
+
+    var savedLoaded = false;
+
+    function loadSaved(id) {
+        savedLoaded = false;
+        selectedItems = [];
+        tickedIds.clear();
+        TableProducts.search('').clear().draw();
+
+        $.ajax({
+            url: Aurl + "productgroup/getmapped",
+            type: 'get',
+            data: { ProductGroupID: id },
+            xhrFields: { withCredentials: true },
+            success: function (rows) {
+                if (id != productGroupID) return;
+                rows = rows || [];
+                savedLoaded = true;
+
+                rows.forEach(function (r) { tickedIds.add(String(r.ProductID)); });
+                TableProducts.clear().rows.add(rows).draw();
+            },
+            error: function () { showErrorSnackbar("Could not load saved items"); }
+        });
+    }
+
+    $('#btnSave').click(function () {
+        if (!(productGroupID > 0)) { showErrorSnackbar("Select a product group from the list"); return; }
+        if (!savedLoaded) { showErrorSnackbar("Saved items not loaded. Select the group again"); return; }
+        if (selectedItems.length == 0) { showErrorSnackbar("Add at least one item"); return; }
+
+        if (cfFocus != 3) ConfirmDialogMsg("Do you want to save data?");
+        else SaveData();
+    });
     $('#btnReset').click(function () { location.reload(); });
+
+    $('#btnClearFilter').click(function () {
+        $('#txtManufName, #txtBrand, #txtCategory, #txtProduct').val('');
+
+        SetMultiSelect("txtManufName", arrManuf);
+        SetMultiSelect("txtBrand", arrBrand);
+        SetMultiSelect("txtCategory", arrCategory);
+        SetMultiSelect("txtProduct", arrProduct);
+    });
+
+
+        var Url = '@Session["url"].ToString()';
+    function openProductGroupMaster(nProd) {
+        var vw = window.innerWidth;
+        var vh = window.innerHeight;
+        const hasPermission = nProd == 0
+            ? checkAddEditPermission("55")
+            : checkAddEditPermission("56");
+        if (hasPermission) {
+            var ProdGroupUrl = Url + "SingleMaster?name=4Kl9YhXi9emq%2F2waIZYqKET6vfOSF7FV1Jnyc1Sv1Hg%3D&strFormID=4J9NzcLe5AH1ANjpwAwOwA%3D%3D&TypeID=BOII5FUynjpl5RZJJ8nW1g==&TranID=jJOtHsRVwYECOhoiBc69dA%3D%3D&ID=" + nProd;
+            window.open(ProdGroupUrl, "_blank", "width=" + vw + ",height=" + vh + ",scrollbars=yes,resizable=yes");
+        }
+        else {
+            showErrorSnackbar("You don't have pemission for &ensp;<h4><code>" + (nProd == 0 ? "Add" : "Edit") + " Product</code></h4>");
+        }
+    }
+
+
+    document.addEventListener("keydown", function (event) {
+
+        if (event.key == "F8" && event.target.id == "txtProductGroup") {
+            event.preventDefault();
+            openProductGroupMaster(productGroupID || 0);
+        }
+        if (event.altKey && (event.key == 's' || event.key == 'S')) {//Switch contains & startwith
+            event.preventDefault();
+            var fieldid = event.target.id;
+            var fieldname = event.target.name;
+            var infomessage = "Search mode changed to&ensp;" + (autolistfilterwith ? "<h4><code>Contains </code></h4>" : "<h4><code>Start with</code></h4>");
+            autolistfilterwith = !autolistfilterwith;
+            if (fieldname == "ProductName" || fieldname == "CustomerName") {
+                showInfoSnackbar(infomessage);
+                rebindAllAutolists();
+            }
+        }
+        else if (event.altKey && (event.key == 'a' || event.key == 'A')) {//change search field
+            event.preventDefault();
+            var fieldid = event.target.id;
+            var fieldname = event.target.name;
+            startwithfield = (startwithfield == "code" ? "name" : startwithfield == "search" ? "code" : "search");
+            //ProductName, CustomerName
+            if (fieldname == "ProductName" || fieldname == "CustomerName") {
+                showInfoSnackbar("Search field changed to&ensp; <h4><code>'" + startwithfield + "'</code></h4>");
+                rebindAllAutolists();
+            }
+        }
+        // autolistfilterwith = 1;
+        else if (event.altKey && (event.key == 'q' || event.key == 'Q')) {//Info about Autolist property
+            var containinfo = autolistfilterwith ? "Start With" : "Contains";
+            var searchcolumninfo = startwithfield;
+
+            var alinfo = `
+<div class="p-3" style="min-width:360px;">
+    <!-- Search Mode -->
+    <div class="border rounded-3 p-3 mb-2 bg-light">
+        <div class="d-flex align-items-center justify-content-between">
+
+            <div class="d-flex align-items-center">
+                <div class="d-flex align-items-center justify-content-center rounded-circle bg-primary bg-opacity-10 text-primary me-2"
+                     style="width:34px;height:34px;">
+                    <i class="bi bi-search"></i>
+                </div>
+
+                <div>
+                    <div class="text-muted medium fw-semibold">Search Mode</div>
+                    <div class="fw-bold text-dark" style="font-size:16px">&emsp;<code>${containinfo}</code></div>
+                </div>
+            </div>
+
+            <i class="bi bi-chevron-right text-muted"></i>
+        </div>
+    </div>
+
+    <!-- Search Field -->
+    <div class="border rounded-3 p-3 bg-light">
+        <div class="d-flex align-items-center justify-content-between">
+
+            <div class="d-flex align-items-center">
+                <div class="d-flex align-items-center justify-content-center rounded-circle bg-success bg-opacity-10 text-success me-2"
+                     style="width:34px;height:34px;">
+                    <i class="bi bi-tag"></i>
+                </div>
+
+                <div>
+                    <div class="text-muted medium fw-semibold">Search Field</div>
+                    <div class="fw-bold text-dark" style="font-size:16px">&emsp;<code>${searchcolumninfo}</code></div>
+                </div>
+            </div>
+
+            <i class="bi bi-chevron-right text-muted"></i>
+        </div>
+    </div>
+
+</div>
+`;
+            InfoDialogMsg(alinfo, "Autolist property");
+        }
+    });
 </script>
 
