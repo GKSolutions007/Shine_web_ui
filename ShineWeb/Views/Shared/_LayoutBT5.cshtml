@@ -1674,29 +1674,33 @@
             string appPath = (Request.Path ?? "/").ToLowerInvariant();
             bool appIsHome = appPath == "/" || appPath.StartsWith("/home");
             bool appIsMessages = appPath.StartsWith("/messagebox");
-
+            string exp = Convert.ToString(Session["WebExpDate"]);
             <div class="sidenav">
 
 
                 <div style="top: 0; position: fixed; width: 100%;height:40px;z-index:10000;" class="dvmainmenuheader">
-                    @*<div id="icQS" onclick="focussearch();" class="widesearchfield">
-                            <img src="~/Images/search-icon.png" style="width: 14px; height: 14px; opacity: 0.7;" alt="Search" />
-                            <span>Search</span>
-                        </div>
-                        <a href="~/MessageBox" target="_blank" class="app-bn-item widesearchfield @(appIsMessages ? "active" : "")  @(!IsMsgPerm ? "d-none" : "")" id="appBnMessages" aria-label="Messages">
-                            <span class="app-bn-icon">
-                                <i class="bi bi-chat-dots"></i>
-                                <span class="app-bn-badge" id="appBnMsgBadge" hidden></span>
-                            </span>
-                            <span>Messages</span>
-                        </a>*@
+                   
                     <div class="top-right-actions">
+                        @*Expiry date info(ex : Expire in 3 Days)*@
+                        <div class="@(exp == "" ? "d-none" : "")">
+                            <style>
+                                @@keyframes expSlideIn { from { opacity: 0; transform: translateY(-8px) scale(.9); } to { opacity: 1; transform: none; } }
+                                @@keyframes expPulse { 0% { box-shadow: 0 0 0 0 rgba(214,40,57,.55); } 70% { box-shadow: 0 0 0 10px rgba(214,40,57,0); } 100% { box-shadow: 0 0 0 0 rgba(214,40,57,0); } }
+                                @@keyframes expSpin { 0%, 40% { transform: rotate(0); } 60%, 100% { transform: rotate(180deg); } }
+                                .exp-badge { display: inline-flex; align-items: center; gap: 6px; background: #fff; color: #d62839; font-weight: 700; font-size: 12px; letter-spacing: .2px; line-height: 1; border-radius: 999px; padding: 6px 14px; border: 1px solid rgba(214,40,57,.25); box-shadow: 0 2px 8px rgba(0,0,0,.15); animation: expSlideIn .5s ease-out both, expPulse 2s ease-out 1s infinite; transition: transform .2s ease; }
+                                .exp-badge:hover { transform: translateY(-1px) scale(1.04); }
+                                .exp-badge i { display: inline-block; animation: expSpin 3s ease-in-out infinite; }
+                                @@media (prefers-reduced-motion: reduce) { .exp-badge, .exp-badge i { animation: none; } }
+                            </style>
+                            <span class="exp-badge">
+                                <i class="bi bi-hourglass-split"></i>@exp
+                            </span>
+                        </div>
                         <a href="~/MessageBox" target="_blank"
                            class="app-bn-item widesearchfield @(appIsMessages ? "active" : "")  @(!IsMsgPerm ? "d-none" : "")"
                            id="appBnMessages">
                             <span class="app-bn-icon">
                                 <i class="bi bi-chat-dots"></i>
-
                             </span>
                             <span>Messages</span>
                             <span class="app-bn-badge" id="appBnMsgBadge" hidden></span>
@@ -3044,7 +3048,7 @@
     <!--Mail or Mobile no poup when Printing-->
     <div class="modal fade" id="myPrintMailorMob" tabindex="-1" aria-hidden="true" data-bs-backdrop="static"
          data-bs-keyboard="false" style="z-index:10000 !important">
-        <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-dialog modal-sm modal-dialog-centered">
             <div class="modal-content">
                 <!-- Modal Header -->
                 <div class="modal-header">
@@ -3062,7 +3066,7 @@
                     
                     <div class="mt-2 dvpemEmail">
                         <!-- Email Field -->
-                        <label style="font-size:14px">Email Address <code>*</code></label>
+                        <label style="font-size: 14px; font-weight: 600">Email Address <code>*</code></label>
                         <input type="email"
                                id="txtPrintNewEmailID"
                                class="form-control"
@@ -3079,7 +3083,7 @@
 
                     <!-- Mobile No Field -->
                     <div class="mt-2 dvpemMobile">
-                        <label style="font-size:14px">Mobile No <code>*</code></label>
+                        <label style="font-size: 14px; font-weight: 600">Mobile No <code>*</code></label>
                         <input type="number"
                                id="txtPrintNewMobNo"
                                class="form-control"
@@ -5579,6 +5583,12 @@ function checkFormPermission(formkey) {
     $(document).on('draw.dt', function () {
         disableNumberFieldControls();
     });
+// Scroll Disable in input number
+document.addEventListener('wheel', function(e) {
+    if (e.target.matches('input[type="number"]')) {
+        e.preventDefault();
+    }
+}, { passive: false });
 
     $('#cmbPrintProfile').change(function (e) {
         var selval = e.target.value;
@@ -5819,11 +5829,28 @@ function checkFormPermission(formkey) {
                                 $(".dvpemEmail").show();
                                 $("#txtPrintNewEmailID").focus();
                                 $("#txtPrintMailorMobType").val(1);
-                                                               
+
                                 $("#txtPrintMailorMobID").val(ID);
                                 $("#txtPrintMailorMobTransID").val(strTransID);
                                 $("#txtPrintMailorMobConfigID").val(nConfigID);
                                 $("#txtPrintMailorMobCopies").val(strcopy);
+                                BindEmailsforPrint();
+                            }
+                            else if (items.MsgID == 2) {
+                                //showErrorSnackbar(items.Message);
+                                modalEmailorMobPopup.show();
+                                $("#hdPrintorMob").html("Customer Email Details");
+                                $(".dvpemMobile").hide();
+                                $(".dvpemEmail").show();
+                                $("#txtPrintNewEmailID").focus();
+                                $("#txtPrintMailorMobType").val(1);
+
+                                $("#txtPrintMailorMobID").val(ID);
+                                $("#txtPrintMailorMobTransID").val(strTransID);
+                                $("#txtPrintMailorMobConfigID").val(nConfigID);
+                                $("#txtPrintMailorMobCopies").val(strcopy);
+                                $("#txtPrintNewEmailID").val(items.ID);
+                                
                                 BindEmailsforPrint();
                             }
                         });
@@ -5931,6 +5958,20 @@ function checkFormPermission(formkey) {
                             $("#txtPrintMailorMobTransID").val(strTransID);
                             $("#txtPrintMailorMobConfigID").val(nConfigID);
                             $("#txtPrintMailorMobCopies").val(strcopy);
+                        }
+                        else if (items.MsgID == 2) {
+                            //showErrorSnackbar(items.Message);
+                            modalEmailorMobPopup.show();
+                            $("#hdPrintorMob").html("Customer Mobile No Details");
+                            $(".dvpemMobile").show();
+                            $(".dvpemEmail").hide();
+                            $("#txtPrintNewMobNo").trigger("focus");
+                            $("#txtPrintMailorMobType").val(2);
+                            $("#txtPrintMailorMobID").val(ID);
+                            $("#txtPrintMailorMobTransID").val(strTransID);
+                            $("#txtPrintMailorMobConfigID").val(nConfigID);
+                            $("#txtPrintMailorMobCopies").val(strcopy);
+                            $("#txtPrintNewMobNo").val(items.ID);
                         }
                     });
                 } else {

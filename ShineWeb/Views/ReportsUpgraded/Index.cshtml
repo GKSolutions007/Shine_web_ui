@@ -550,6 +550,39 @@
             box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
         }
 
+    .export-btn-mail {
+        background: #0d6efd;
+        color: white;
+    }
+
+        .export-btn-mail:hover {
+            background: #0b5ed7;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(13, 110, 253, 0.4);
+        }
+
+    .export-btn-excel {
+        background: #198754;
+        color: white;
+    }
+
+        .export-btn-excel:hover {
+            background: #157347;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(25, 135, 84, 0.4);
+        }
+
+    .export-btn-close {
+        background: #dc3545;
+        color: white;
+    }
+
+        .export-btn-close:hover {
+            background: #bb2d3b;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(220, 53, 69, 0.4);
+        }
+
     .export-btn-secondary {
         background: #e0e0e0;
         color: #333;
@@ -713,8 +746,28 @@
                 </div>
             </div>
             <div class="export-modal-footer">
-                <button class="export-btn export-btn-primary" onclick="handleExport()">Export</button>
-                <button class="export-btn export-btn-secondary" onclick="closeExportModal()">Close</button>
+                <button class="export-btn export-btn-mail" onclick="openMailPopup()"><i class="bi bi-envelope"></i> Mail</button>
+                <button class="export-btn export-btn-excel" onclick="handleExport()"><i class="bi bi-file-earmark-excel"></i> Export</button>
+                <button class="export-btn export-btn-close" onclick="closeExportModal()"><i class="bi bi-x-circle"></i> Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mail Export Popup -->
+    <div id="mailExportModal" class="export-modal" style="z-index:100000;">
+        <div class="export-modal-content">
+            <div class="export-modal-header">
+                <h3>Send Mail</h3>
+                <span class="export-modal-close" onclick="closeMailPopup()">&times;</span>
+            </div>
+            <div class="export-modal-body">
+                <label style=" font-size: 12px; font-weight: 600;" for="txtMailIds">Email address(es) (separate multiple with comma or semicolon) <code>*</code></label>
+                <input type="text" id="txtMailIds" class="form-control" placeholder="a@x.com, b@y.com" style="width:100%;" />
+                <label id="mailError" style="color:red;display:none;font-size:11px"></label>
+            </div>
+            <div class="export-modal-footer">
+                <button id="btnSendMail" class="export-btn export-btn-primary" onclick="sendMailExport()"><i class="bi bi-send"></i> Send Mail</button>
+                <button class="export-btn export-btn-secondary" onclick="closeMailPopup()"><i class="bi bi-x-circle"></i> Close</button>
             </div>
         </div>
     </div>
@@ -1601,8 +1654,8 @@ $('#btnPopupGenerate,#btnGenerate').on("click", function () {
                 },
                 {
                     icon: '📥',
-                    text: 'Export',
-                    title: 'Export to Excel via Custom Button',
+                    text: 'Export/Mail',
+                    title: 'Export to Excel or Send Mail',
                     onClick: (gridInstance, event) => {
                         //console.log("Custom Export clicked");
                         // Show the export options modal
@@ -1921,8 +1974,8 @@ $('#btnPopupGenerate,#btnGenerate').on("click", function () {
                 },
                 {
                     icon: '📥',
-                    text: 'Export',
-                    title: 'Export to Excel via Custom Button',
+                    text: 'Export/Mail',
+                    title: 'Export to Excel or Send Mail',
                     onClick: (gridInstance, event) => {
                         //console.log("Custom Export clicked");
                         // Show the export options modal
@@ -2271,6 +2324,75 @@ $('#btnPopupGenerate,#btnGenerate').on("click", function () {
         document.getElementById('exportOptionsModal').style.display = 'none';
         // Reset to default selection
         document.querySelector('input[name="exportType"][value="header"]').checked = true;
+    }
+
+    // ---- Mail export ----
+    var mailExportMode = false;
+    var mailExportRecipients = "";
+    var mailExportPending = false;
+    var _origXlsxWriteFile = null;
+
+    function openMailPopup() {
+        $('#txtMailIds').val('');
+        $('#mailError').hide();
+        document.getElementById('mailExportModal').style.display = 'block';
+        $('#txtMailIds').focus();
+    }
+    function closeMailPopup() {
+        document.getElementById('mailExportModal').style.display = 'none';
+    }
+    function validateMailIds(text) {
+        var ids = (text || '').split(/[,;]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+        var re = /^[^\x40\s,;]+\x40[^\x40\s,;]+\.[^\x40\s,;]+$/; 
+        if (ids.length === 0) return { ok: false, msg: 'Enter at least one email address.' };
+        for (var i = 0; i < ids.length; i++) {
+            if (!re.test(ids[i])) return { ok: false, msg: 'Invalid email address: ' + ids[i] };
+        }
+        return { ok: true, ids: ids };
+    }
+    function sendMailExport() {
+        var v = validateMailIds($('#txtMailIds').val());
+        if (!v.ok) { $('#mailError').text(v.msg).show(); return; }
+        if (typeof XLSX === 'undefined') { alert('Export library not available'); return; }
+        $('#mailError').hide();
+        mailExportRecipients = v.ids.join(',');
+        closeMailPopup();
+
+        // Intercept XLSX.writeFile: instead of downloading, post the workbook to the API
+        _origXlsxWriteFile = XLSX.writeFile;
+        mailExportMode = true;
+        mailExportPending = true;
+        XLSX.writeFile = function (wb, filename) {
+            var b64 = XLSX.write(wb, { bookType: 'xlsx', type: 'base64' });
+            postMailExport(b64, filename);
+        };
+        try {
+            handleExport();
+        } finally {
+            XLSX.writeFile = _origXlsxWriteFile;
+            mailExportMode = false;
+            if (mailExportPending) {
+                mailExportPending = false;
+                // Nothing was written through XLSX.writeFile (e.g. no data)
+            }
+        }
+    }
+    function postMailExport(b64, filename) {
+        mailExportPending = false;
+        $.ajax({
+            url: Aurl + "reportexport/mailexcel",
+            type: 'post',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                ToEmails: mailExportRecipients,
+                FileName: filename,
+                FileBase64: b64,
+                ReportName: $("#MainHeading").text()
+            }),
+            xhrFields: { withCredentials: true },
+            success: function() { showSuccessSnackbar('Mail sent successfully') },
+            error: function () { showErrorSnackbar('Failed to send mail') }
+        });
     }
 
     // Handle export based on selected option

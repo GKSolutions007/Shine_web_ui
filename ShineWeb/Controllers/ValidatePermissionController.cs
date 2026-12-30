@@ -117,6 +117,16 @@ namespace ShineWeb.Controllers
                     Session["F_ED"] = Convert.ToDateTime(dtCompReg.Rows[0]["F_ED"].ToString()).ToString("yyyy-MM-dd");//dtCompReg.Rows[0]["F_ED"].ToString();
                     Session["CompanyCode"] = dtCompReg.Rows[0]["CompanyCode"].ToString();
                     string fsd = Convert.ToDateTime(dtCompReg.Rows[0]["F_SD"].ToString()).ToString("yyyy-MM-dd");
+                    string strWebExpDate = dtCompReg.Rows[0]["ExpiryDate"].ToString();
+                    DateTime WebExpDate = Convert.ToDateTime(clsEncryptDecrypt.Decrypt(strWebExpDate));
+                    string leftdays = "";                   
+                        int daysleft = (WebExpDate.Date - DateTime.Today).Days;
+                        if(daysleft <= 3)
+                        {
+                            leftdays = "Expire in "+daysleft + " days";
+                        }
+                    
+                        Session["WebExpDate"] = leftdays;
                     Session["StateID"] = dtCompReg.Rows[0]["StateID"].ToString();
                     Session["dtParent"] = dtParent;
                     Session["dtPermission"] = dtPermission;

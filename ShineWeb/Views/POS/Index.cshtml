@@ -99,7 +99,7 @@
                     <input hidden id="txtProductID" class="FormclrField" />
                     <label>Customer<span class="ig"><button type="button" id="opencustomer" class="ig-btn" tabindex="-1" title="Open customer (Alt+F8)"><i class="bi bi-box-arrow-up-right"></i></button><input id="txtCustomerName" class="FormclrField" placeholder="Select customer" autocomplete="off"></span></label>
                     <label class="find">
-                        Item name<span class="ig"><button type="button" id="openproduct" class="ig-btn" tabindex="-1" title="Open product (Alt+F8)"><i class="bi bi-box-arrow-up-right"></i></button><input id="txtItemNames" autocomplete="off" placeholder="Type a name (F2)"></span>
+                        Item name<span class="ig"><button type="button" id="openproduct" class="ig-btn" tabindex="-1" title="Open product (Alt+F8)"><i class="bi bi-box-arrow-up-right"></i></button><input id="txtItemNames" autocomplete="off" placeholder="Search Items..."></span>
 
                         <div id="sug" hidden></div>
                     </label>
@@ -181,7 +181,7 @@
             <nav class="actions posmain">
                 <div class="pos-left">
                     <button id="bCols" title="Column settings" class="save">⚙</button>
-                    <button type="button" class="btn btn-sm btn-draft-style d-none" id="btnViewPOSDrafts"><i class="bi bi-journal-text"></i> View Draft</button>
+                    <button type="button" class="btn btn-sm btn-draft-style" id="btnViewPOSDrafts"><i class="bi bi-journal-text"></i> View Draft</button>
                 </div>
                 <div class="pos-right">
                     <button type="button" class="btn btn-sm btn-clear-style" id="btnClear"><i class="glyphicon glyphicon-refresh"></i> Clear(F6)</button>
@@ -1413,6 +1413,48 @@ var productTempbatches = [];
                 else {
                     showErrorSnackbar("No records found");
                 }
+            }
+        });
+}
+$("#cmbPricetype123").change(function(e) {
+    var griditems = G.getData();
+    var totqty = griditems.filter(item => Number(item.productID) > 0).reduce((sum, a) => sum + Number(a.qty || 0), 0);
+
+    if (parseFloat(totqty) > 0)
+        $('body').append('<div style="" id="loadingDiv"><div class="loader"></div><div class="LoaderMsg">Price updating... Please wait</div></div>');
+    var bran = $("#cmbBranch").val();
+    var val = e.target.value;
+    //ProductTable.draw().clear();
+    //ProductTable.draw().clear();
+    
+    ////console.log(row);
+    $.each(row, function(i, items) {
+        var ProdID = items.productID;
+        if (ProdID > 0) {
+            ReassignPricetypechangevalues(ProdID, items, i);
+        }
+    });
+    setTimeout(function() {
+        RecalcFooterTotals();
+    }, 1500);
+    setTimeout(function () {$("#loadingDiv").remove();}, 2000);
+});
+    function ReassignPricetypechangevalues(nProductID, itemRow, ItemRowIndex) {
+        var invid =  "0";
+        $.ajax({
+            url: Aurl + "invoice/get",
+            type: 'get',
+            contentType: 'json',
+            data: {
+                BranchID: $("#cmbBranch").val(), PriceType: $("#cmbPricetype").val(), ProductID: nProductID, Date: $("#dtpDate").val(), ID: invid
+            },
+            xhrFields: {
+                withCredentials: true
+            },
+            async: false,
+            success: function (data) {
+
+
             }
         });
     }
@@ -2719,7 +2761,7 @@ $("#openproduct").click(function(e) {
 
 });
     document.addEventListener("keydown", function (event) {
-        if (event.altKey && event.key == 'F8') {
+        if (event.key == 'F8') {
             event.preventDefault();
 
             switch (event.target.id) {

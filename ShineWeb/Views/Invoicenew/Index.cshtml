@@ -4274,13 +4274,13 @@ if ($("#txtReurnPricePerm").val() == 0) {
         var FrAmt = getTag('txtFright');
         var WOAmt = getTag('txtWriteoff');
         var isApplyTCS = $("#lblTCSApply").text() || 0;
-        
+
         var TCSAmt = getTag('txtTCS');
         var Base = GridNet + FrAmt + WOAmt + TCSAmt;
         if (isApplyTCS == 1) {
             TCSAmt = (((GridNet + FrAmt + WOAmt) * TCSPercentage) / 100);
             updateInputColumn('txtTCS', TCSAmt);
-            Base = (GridNet + FrAmt + WOAmt) + TCSAmt;    
+            Base = (GridNet + FrAmt + WOAmt) + TCSAmt;
         }
         var OCAmt, OCPern;
 
@@ -4305,7 +4305,7 @@ if ($("#txtReurnPricePerm").val() == 0) {
         updateInputColumn("txtRoundOff", Roundoff);
         updateLabelColumn("lblRoundNet", RoundNetAmt);
         updateLabelColumn("lblRoundNetFooter", RoundNetAmt);
-        
+
         var ro = document.getElementById('txtRoundOff');
         if (ro) ro.style.color = Roundoff > 0 ? 'var(--pos)' : Roundoff < 0 ? 'var(--neg)' : '';
         var Diff = 0, incldiff = 0;
@@ -4318,6 +4318,31 @@ if ($("#txtReurnPricePerm").val() == 0) {
         $("#txtDiffExcl").css("color", incldiff >= 0 ? "green" : "red");
         $("#txtDiffIncl").css("color", incldiff >= 0 ? "green" : "red");
         ApplyMultimodeAmount(RoundNetAmt);
+    }
+/* --- Shared: compute pern from amt and validate, then call calc fn --- */
+    function _applyDiscAmt(amtFieldID, pernFieldID) {//, calcFn
+        var rowdatas = G.getData();
+        var goods = 0, pdisc = 0;
+        if (rowdatas.length > 0) {
+            //goods, prodAmt
+            goods = rowdatas.filter(item => Number(item.productID) > 0).reduce((sum, a) => sum + Number((a.goods) || 0), 0);
+            pdisc = rowdatas.filter(item => Number(item.productID) > 0).reduce((sum, a) => sum + Number((a.pdisc) || 0), 0);
+        }
+
+        var amt = getTag(amtFieldID) || 0;
+        // var goods = getTag('lblPTGoods');
+        // var pdisc = getTag('lblPTPDiscAmt');
+        var base = amtFieldID == "txtTradeDiscAmt" ? (SaleTrdDiscb4Prod ? goods : (goods - pdisc)) :
+            (SaleAddnlDiscb4Prod ? goods : (goods - pdisc));
+        var pern = base > 0 ? (amt / base) * 100 : 0;
+        if (!validateDiscPern(pern, "Invalid Discount Value")) {
+            updateInputColumn(pernFieldID, 0);
+            updateInputColumn(amtFieldID, 0);
+            //calcFn(0);
+        } else {
+            updateInputColumn(pernFieldID, pern);
+            //calcFn(pern);
+        }
     }
     $("#txtFright, #txtWriteoff").change(function (e) {
         txtValuechanged = true;
@@ -4803,7 +4828,7 @@ if ($("#txtReurnPricePerm").val() == 0) {
     // 👇 Function to apply keydown listener to all input elements in the table
     function setupArrowKeyNavigation1() {
         var qssts = document.getElementById('myModal');
-        console.log("qssts ", qssts);
+        //console.log("qssts ", qssts);
         if ($('#tblProductData').length) {
             const allInputs = document.querySelectorAll('#tblProductData tbody input');
             allInputs.forEach((input, index) => {
@@ -4964,8 +4989,9 @@ if ($("#txtReurnPricePerm").val() == 0) {
                     }
                 };
             });
-        }
     }
+}
+
     $('input, select ,button, textarea').on('keydown', function (e) {//
         if (e.key === "Enter") {
             if (e.target.localName != "button") {
@@ -5195,7 +5221,7 @@ if ($("#txtReurnPricePerm").val() == 0) {
 
     function CustomerAutolist(listdata) {
         var cust = $("#txtSearch");
-        console.log(cust);
+        //console.log(cust);
         arrVendor = [], arrVendorName = [], nIndexarrVendor = 0;
         $.each(listdata, function (i, items) {
             var ven = {
@@ -6055,7 +6081,7 @@ if ($("#txtReurnPricePerm").val() == 0) {
             },
             async: false,
             success: function (data) {
-                console.log("gridrow", gridrow, "data ", data);
+                //console.log("gridrow", gridrow, "data ", data);
 
                 arrSalesTaxDetails = [];
                 TableBatch.draw().clear(); TableBatch.draw().clear();
@@ -6148,6 +6174,7 @@ if ($("#txtReurnPricePerm").val() == 0) {
                     //    itemName: '', code: '', mrp: 0, priceExcl: 0, priceIncl: 0, qty: 0, uomID: 1, uom: 'PCS', uomCF: 1, reason: 0, taxID: 2, prodPct: 0, prodAmt: 0,
                     //    tradePct: 0, tradeAmt: 0, addPct: 0, addAmt: 0, goods: 0, gross: 0, taxPct: 5, taxAmt: 0, net: 0, diff: 0
                     //}),
+                    console.log("gridrow", gridrow);
                     gridrow.patch(rowindex, {
                         productID: +items.ProdID || 0, shinecode: items.Shinecode, ApponMRPCum: dApponMRPCum, MRPonTaxAmt: dMRPonTax, OrgPrice: orgPrice,
                         TrkInvYN: trkivYN, TrkBatchYN: batchYN, TrkPKDYN: pkdYN, TrkSerial: SerYN, batchno: BTbat, pkd: BTpkd, expiry: BTexp,
@@ -6421,8 +6448,8 @@ if ($("#txtReurnPricePerm").val() == 0) {
                 // removed redundant ProductTable.draw().clear() x2 — destroy:true below handles it
                 $("#lblPartyCloseBal,#lblPartyACDRating").text("");
                 $("#eivoiceexists").hide();
-                G.clearAllRows();
                 G.setLocked(nTransMode == 4 || nTransMode == 5);
+                G.clearAllRows();                
                 $.each(data, function (i, items) {
                     var rdo1 = $("#rdoMainTableData").is(":checked");
                     var rdo3 = $("#rdoQTNTableData").is(":checked");
@@ -6551,13 +6578,14 @@ if ($("#txtReurnPricePerm").val() == 0) {
 
                     var dataSet = items.lstProdInfo.map(function (itemsProd, nRowIndex) {
 
-                        console.log(" itemsProd ", itemsProd);
+                        //console.log(" itemsProd ", itemsProd);
                         const t = taxById(itemsProd.TaxID) || taxOf(itemsProd.TaxPern);                // item tax (TaxID, else by GST %)
                         const um = itemsProd.UOMList.find(x => +x.ID == +itemsProd.UomID);
                         let transprice = parseFloat(itemsProd.ProductTransPrice);
                         var Diffval = parseFloat(itemsProd.DiffAmt).toFixed(4);
                         var InclDiffval = parseFloat(Diffval + ((Diffval * itemsProd.TaxPern) / 100)).toFixed(4);
                         G.addRow();
+                        console.log("gridrow G", G);
                         G.patch(nRowIndex, {
                             productID: +itemsProd.ProdID, shinecode: itemsProd.Shinecode, ApponMRPCum: itemsProd.CumMRPonTax, MRPonTaxAmt: itemsProd.MRPonTax,
                             OrgPrice: itemsProd.OrgPrice, TrkInvYN: itemsProd.InvYN, TrkBatchYN: itemsProd.BatchYN, TrkPKDYN: itemsProd.PKDYN, TrkSerial: itemsProd.SerialYN,
@@ -6580,6 +6608,8 @@ if ($("#txtReurnPricePerm").val() == 0) {
                     if ([1, 2, 3].includes(nTransMode)) {
                         G.addRow();
                     }
+                    G.setLocked(nTransMode == 4 || nTransMode == 5);
+
                 });
             },
             error: function (data) {
@@ -6774,7 +6804,7 @@ if ($("#txtReurnPricePerm").val() == 0) {
                     RecalcFooterTotals();
                     G.addRow();
                     sb.classList.remove("show");
-                });
+                });                
 
             }, error: function (data) {
                 sb.classList.remove("show");
@@ -6901,8 +6931,9 @@ if ($("#txtReurnPricePerm").val() == 0) {
             }
         });
     });
-    function EditActionTrigger(rowData) {
-        //Edit
+function EditActionTrigger(rowData) {
+    //Edit
+
         GetProductList();
         nTransMode = 2;
         var rdo1 = $("#rdoMainTableData").is(":checked");
@@ -6916,10 +6947,11 @@ if ($("#txtReurnPricePerm").val() == 0) {
         if (rdo4 && !ValidateCancelDraftData(1, 100, rowData.ID, stsID)) {//VALIDATE OT
             return;
         }
+        nTransMode = rdo1 ? 2 : 1;
+
         //setTimeout(() => {
         GetProductViewData(rdo1 ? 7 : rdo2 ? 11 : rdo3 ? 17 : 21, rowData.ID);
-        //}, 300);
-        nTransMode = rdo1 ? 2 : 1;
+        //}, 1000);
         $("#txtStatus").val(stsID);
         $(".FormclrField,.FormclrcmbField,#btnNewProd").prop("disabled", false);
         $("#btnPreview,#btnPDF,#btnClear,#btnPrint").prop("disabled", true);
@@ -8394,6 +8426,7 @@ if ($("#txtReurnPricePerm").val() == 0) {
             }
         }
     });
+
     document.addEventListener("keydown", function (event) {
         if (event.key === "F8") {
             event.preventDefault();
@@ -8912,8 +8945,13 @@ ReloadF8Autolistdata("taxtran", "", "");
         patch(i, data, key) { const r = this.rows[i]; if (!r) return; Object.assign(r, data); this.changed(r, key || 'patch') }
         /* apply the same values to EVERY row, recalc each row with calc(row,key), refresh all cells / footer once, notify once */
         patchAll(data, key) {
+            
             this.rows.forEach(r => { Object.assign(r, data); if (this.cfg.calc) this.cfg.calc(r, key || 'patch') });
-            this.rows.forEach((r, ri) => this.tb.children[ri].querySelectorAll('[data-key]').forEach(el => this.upd(el, r)));
+            this.rows.forEach((r, ri) => this.tb.children[ri].querySelectorAll('[data-key]').forEach(el => {
+                //console.log("patch all rows", el, r);
+                if (r.productID > 0)
+                    this.upd(el, r);
+            }));
             this.footer(); this.fire()
         }
         deleteRow(i) { this.rows.splice(i, 1); this.render(); this.fire() }
@@ -8930,7 +8968,7 @@ ReloadF8Autolistdata("taxtran", "", "");
             //   e.preventDefault();
             //   const all=this.focusables(this.tb),n=all[all.indexOf(el)+(e.shiftKey?-1:1)];
             //   if(n)this.go(n)
-            //   }
+            //   }            
             if (k == 'F4') {
                 if ($("#txtCustomerID").val() != "") {
                     var productID = el.closest('tr').querySelector('[data-key="productID"]').value;
@@ -9037,6 +9075,7 @@ ReloadF8Autolistdata("taxtran", "", "");
 
         /* ---- rendering ---- */
         render() {
+            //console.log("row rendering")
             if (this.cfg.onBeforeRender) this.cfg.onBeforeRender(this);   // e.g. destroy old autocomplete instances
             const vis = this.vis = this.cols.filter(c => !c.hidden && c.visible !== false), W = vis.reduce((s, c) => s + c.width, 0);
             this.el.innerHTML = `<table class="g" style="width:${W}px"><colgroup>${vis.map(c => `<col style="width:${c.width}px">`).join('')}</colgroup>
@@ -9212,6 +9251,7 @@ ReloadF8Autolistdata("taxtran", "", "");
 
 </script>
 <script title="app.js">
+    var directtpernchange = false;
     /* Invoice page: grid configuration, calculations, outside-field sync, save. */
     /* ---- GLOBAL helpers: also used by the other scripts (e.g. GetProductViewData / item tax lookup),
             so they must stay OUTSIDE InitInvoiceGrid(). They only read master lists at call time. ---- */
@@ -9274,7 +9314,7 @@ const uomsOf = r => r._uoms || (itemOf(r.productID) || {}).uomlist || uomlist;  
                 else if (ch === am) r[pc] = pct; else r[am] = rnd(grsamt * pct / 100);
                 base = rnd(grsamt - r[am])
             });
-            [['add', 'Addnl %']].forEach(([p, lbl]) => {
+            [['add', 'Addnl %']].forEach(([p, lbl]) => {                
                 var grsamt = SaleAddnlDiscb4Prod ? r.goods : (r.goods - r.prodAmt);
                 const pc = p + 'Pct', am = p + 'Amt';
                 let pct = n(r[pc]);
@@ -9291,7 +9331,8 @@ const uomsOf = r => r._uoms || (itemOf(r.productID) || {}).uomlist || uomlist;  
             var Diff = valdf - (n(r.TransPrice) * n(r.uomCF));
             var InclDiff = (Diff * ((n(r.taxPct) / 100) + 1));
             r.diff = rnd(Diff);
-            r.Incldiff = rnd(InclDiff);            
+            r.Incldiff = rnd(InclDiff);
+            //_applyDiscAmt("txtTradeDiscAmt", "txtTradeDiscPern");//CalculateTradediscpern
             /* hidden column values are available here too: r.productID, r.TrackInentoryYN, r.TrackBatchYN, r.TrackPKDYN */
         }
 
@@ -9303,7 +9344,7 @@ const uomsOf = r => r._uoms || (itemOf(r.productID) || {}).uomlist || uomlist;  
         const DISC = [
             { k: 'trade', pK: 'tradePct', aK: 'tradeAmt', fp: 'txtTradeDiscPern', fa: 'txtTradeDiscAmt' },
             { k: 'add', pK: 'addPct', aK: 'addAmt', fp: 'txtAddnlDiscPern', fa: 'txtAddnlDiscAmt' }
-        ];
+        ]; 
         function applyDiscLock(rows) {
             rows = rows || (typeof G !== 'undefined' && G && G.rows) || [];
             const nz = v => (+v || 0) !== 0;
@@ -9335,20 +9376,26 @@ const uomsOf = r => r._uoms || (itemOf(r.productID) || {}).uomlist || uomlist;  
         }
         /* grid totals -> footer Trade % / ₹ and Addition % / ₹ (only while the grid is the source) */
         function syncFooterDisc(rowData, t) {
+            //console.log("rowData, t", rowData, t);
             const base = discBase(rowData), act = document.activeElement;
             [['trade', 'txtTradeDiscPern', 'txtTradeDiscAmt', t.tradeAmt], ['add', 'txtAddnlDiscPern', 'txtAddnlDiscAmt', t.addAmt]].forEach(([k, pId, aId, amt]) => {
                 if (discSrc[k] === 'grid') {
                     updateInputColumn(aId, amt);
                     updateInputColumn(pId, base ? amt / base * 100 : 0);
+                     directtpernchange = false;
                 } else if (discSrc[k] === 'footer' && (+byId(pId).value || 0) > 0 && act !== byId(aId)) {
                     updateInputColumn(aId, amt);                       // footer % in use: keep footer ₹ = total of the rows
+                    if (!directtpernchange)
+                        updateInputColumn(pId, base ? amt / base * 100 : 0);
+
+                    directtpernchange = false;
                 }
             });
         }
 
         /* ---- called on EVERY grid change (edit, add, remove, drag/move, load) with all row data.
                 Manipulate rowData here and assign to the fields outside the grid. ---- */
-        function updateSummary(rowData) {
+        function updateSummary(rowData) {           
             const t = rowData.reduce((a, r) => ({
                 prodAmt: a.prodAmt + r.prodAmt,
                 tradeAmt: a.tradeAmt + r.tradeAmt,
@@ -9366,17 +9413,20 @@ const uomsOf = r => r._uoms || (itemOf(r.productID) || {}).uomlist || uomlist;  
 
             // grid net -> footer net, then Freight / Writeoff / TCS / Other charge / Round off are applied on top of it
             updateLabelColumn("lblPTNet", t.net);
-            RecalcFooterTotals();
+            
             // grid Trade / Addnl (% or ₹) -> footer: ₹ = total of the rows' amounts, % = that total / (goods - prod ₹) * 100
             // (a footer field the user is typing in is left alone - its own handler finalises it)
             applyDiscLock(rowData);                 // decides grid / footer source first
+            console.log("rowData, t", rowData, t);
             syncFooterDisc(rowData, t);
+            RecalcFooterTotals();
             //Gross & Tot Disc Amt
             updateLabelColumn("lblGross", t.gross);
             updateLabelColumn("lblTaxAmount", t.tax);
             updateLabelColumn("lblCGST", (t.tax / 2)); updateLabelColumn("lblSGST", (t.tax / 2));
             updateLabelColumn("lblTotalDiscAmt", (t.prodAmt + t.tradeAmt + t.addAmt));
             updateInputColumn("txtProdDiscAmt", t.prodAmt);
+            //_applyDiscAmt("txtTradeDiscAmt", "txtTradeDiscPern");//CalculateTradediscpern
             
         }
 
@@ -9481,7 +9531,7 @@ const uomsOf = r => r._uoms || (itemOf(r.productID) || {}).uomlist || uomlist;  
                         type: 'select', key: 'uomID', num: true,   // value = UOM ID, options come from the row's own item UOM list; CF kept in data-cf
                         options: r => uomsOf(r).map(u => ({ v: u.ID, t: u.Name, attrs: { cf: u.ConvRate } }))
                     }]
-                },
+                }, 
                 { id: 'prodPct', title: 'Prod % / ₹', width: 90, total: 'prodAmt', controls: dual('prod') },
                 { id: 'tradePct', title: 'Trade % / ₹', width: 90, total: 'tradeAmt', controls: dual('trade') },
                 { id: 'addPct', title: 'Addnl % / ₹', width: 90, total: 'addAmt', controls: dual('add') },
@@ -9556,7 +9606,10 @@ const uomsOf = r => r._uoms || (itemOf(r.productID) || {}).uomlist || uomlist;  
         }
         /* ₹ given -> % = amount / base * 100 -> footer % field -> that % applied to every row (so row amounts add up to the given ₹) */
         function applyFooterAmt(amtEl, pctId, rowPctKey, rowAmtKey, baseFn, label) {
-            const amt = +amtEl.value || 0, base = baseFn();
+            //getTag()
+            //console.log("amtEl ", amtEl, amtEl.id, amtEl.value, "Tag : ", getTag(amtEl.id));            
+            const amt = +amtEl.value || 0;
+            const base = baseFn();
             let pct = base ? amt / base * 100 : (amt > 0 ? 101 : 0);
             if (pct > 100) { pct = 0; amtEl.value = 0; log(label + ' amount cannot exceed the goods amount - value reset to 0') }
             updateInputColumn(pctId, pct);                                // footer % shows the equivalent % (full precision goes to the rows)
@@ -9565,8 +9618,10 @@ const uomsOf = r => r._uoms || (itemOf(r.productID) || {}).uomlist || uomlist;  
             applyDiscLock();
         }
 
-        ftPct.oninput = () => applyFooterPct(ftPct, 'txtTradeDiscPern', 'txtTradeDiscAmt', 'tradePct', 'tradeAmt', 'Trade');
-        faPct.oninput = () => applyFooterPct(faPct, 'txtAddnlDiscPern', 'txtAddnlDiscAmt', 'addPct', 'addAmt', 'Addition');
+        ftPct.oninput = () => { directtpernchange = true; applyFooterPct(ftPct, 'txtTradeDiscPern', 'txtTradeDiscAmt', 'tradePct', 'tradeAmt', 'Trade') };
+        ftPct.onBlur = () => { directtpernchange = false; }
+        faPct.oninput = () => directtpernchange = true; applyFooterPct(faPct, 'txtAddnlDiscPern', 'txtAddnlDiscAmt', 'addPct', 'addAmt', 'Addition');
+        faPct.onBlur = () => { directtpernchange = false; }
         ftAmt.oninput = () => applyFooterAmt(ftAmt, 'txtTradeDiscPern', 'tradePct', 'tradeAmt', tradeBase, 'Trade');
         faAmt.oninput = () => applyFooterAmt(faAmt, 'txtAddnlDiscPern', 'addPct', 'addAmt', addBase, 'Addition');
         // when the ₹ field is left, show the amount actually applied on the rows (row rounding can differ by a paisa)
