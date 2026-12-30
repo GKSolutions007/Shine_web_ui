@@ -10,7 +10,7 @@ namespace ShineWeb.Controllers
     public class ProductGroupandMappingController : Controller
     {
         // GET: ProductGroupandMapping
-        public ActionResult Index()
+        public ActionResult Index(string Name, string strFormID, string TypeID, string TranID)
         {
             if (Session["LoginUserID"] == null)
             {
