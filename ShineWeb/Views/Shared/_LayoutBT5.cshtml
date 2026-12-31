@@ -4452,7 +4452,7 @@ $('#btnSubmitdtpDateSelect').click(function(e) {
             },
         });
     });
-    $('input, select ,button, textarea').on('keydown', function (e) {//
+    $('input, select ,button, textarea').on('keydown_old', function (e) {//
         if (e.key === "Enter" && ApplyCommonEnterEvent) {
 
             if (e.target.localName != "button") {
@@ -4461,7 +4461,7 @@ $('#btnSubmitdtpDateSelect').click(function(e) {
                 ////console.log(nextinp);
                 //console.log("Field ID ", $(this)[0].id);
                 var Field = $(this)[0];
-                console.log("Enter Clicked Field", Field)
+                console.log("Enter Clicked Field", Field, "nextinp", nextinp);
                 
                 var FieldID = "";
                 if (Field) {
@@ -4577,6 +4577,105 @@ $('#btnSubmitdtpDateSelect').click(function(e) {
             $canfocus.eq(index).focus();
         }
     });
+
+$(document).on('keydown', 'input, select, button, textarea', function (e) {
+
+    if (!ApplyCommonEnterEvent) return;
+    // Shift + Enter: Previous field
+    else if (e.shiftKey && e.key === "Enter") {
+
+        e.preventDefault();
+
+        const $fields = $('input:not([type="hidden"]):not([readonly]):not([disabled]), select:not([disabled]), textarea:not([readonly]):not([disabled]), button:not([disabled])')
+            .filter(':visible');
+
+        const currentIndex = $fields.index(this);
+
+        if (currentIndex > 0) {
+            const $previous = $fields.eq(currentIndex - 1);
+
+            $previous.trigger('focus');
+
+            if ($previous.is('input')) {
+                $previous.select();
+            }
+        }
+    }
+    // Handle Enter key
+    else if (e.key === "Enter") {
+
+        if (e.target.localName === "button") return;
+
+        e.preventDefault();
+
+        const $current = $(this);
+
+        // Autocomplete: don't move while suggestions are visible
+        if (
+            $current.hasClass('ui-autocomplete-input') &&
+            $('.ui-menu-item:visible').length > 0
+        ) {
+            return;
+        }
+
+        if (this.id === "txtScanDocid") return;
+
+        // Get only eligible fields
+        const $fields = $('input:not([type="hidden"]):not([readonly]):not([disabled]), select:not([disabled]), textarea:not([readonly]):not([disabled]), button:not([disabled])')
+            .filter(':visible');
+
+        const currentIndex = $fields.index(this);
+
+        if (currentIndex === -1) return;
+
+        const $next = $fields.eq(currentIndex + 1);
+
+        if (!$next.length || $next.is('button')) {
+
+            // Your existing button priority
+            const buttonPriority = ['#btnSubmitdtpDateSelect', '#btnPOSAddItem', '#btnSave', '#btnQASubmit', '#btnClose'];
+
+            for (const selector of buttonPriority) {
+
+                const $btn = $(selector);
+
+                if ($btn.length &&
+                    $btn.is(':visible') &&
+                    !$btn.is(':disabled')) {
+
+                    $btn.trigger('focus');
+                    return;
+                }
+            }
+
+            return;
+        }
+
+        $next.trigger('focus');
+
+        if ($next.is('input')) {
+            $next.select();
+        }
+    }
+
+
+
+    // Save / Clear / Close keyboard navigation
+    else if (e.key === 'ArrowLeft' && e.target.id === "btnSave") {
+        $("#btnClear").trigger('focus');
+    }
+    else if (e.key === 'ArrowRight' && e.target.id === "btnSave") {
+        $("#btnClose").trigger('focus');
+    }
+    else if (e.key === 'ArrowRight' && e.target.id === "btnClear") {
+        $("#btnSave").trigger('focus');
+    }
+    else if (e.key === 'ArrowLeft' && e.target.id === "btnClose") {
+        $("#btnSave").trigger('focus');
+    }
+
+});
+
     if ($('#tblProductData').length) {
         $('#tblProductData tbody').sortable({
             items: 'tr',

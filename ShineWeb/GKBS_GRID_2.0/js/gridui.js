@@ -1107,8 +1107,9 @@ class GKBSDynamicGrid {
         aoa.push([]); // Empty Row
 
         // 2. Prepare Grid Data
-        const visibleCols = this.columns.filter(col => col.visible !== false && !['action', 'action3dots', 'checkbox'].includes(col.type));
 
+        const visibleCols = this.columns.filter(col => col.visible !== false && !['action', 'action3dots', 'checkbox'].includes(col.type));
+        console.log("Export Column", this.columns, "visibleCols", visibleCols);
         // Grid Header Row
         const gridHeaders = visibleCols.map(col => createStyledCell(col.header, HEADER_BG, HEADER_FG, true));
         const gridHeaderRowIndex = aoa.length;
@@ -1117,7 +1118,7 @@ class GKBSDynamicGrid {
         // Grid Content Rows
         dataToExport.forEach(row => {
             const rowData = visibleCols.map(col => {
-                console.log("Export Column Type", col.ColumnType);
+                //console.log("Export Column Type", col.ColumnType);
                 const val = row[col.field];
                 var colType = col.ColumnType;//1 - String, 2 - Number, 3 - Decimal, 4 - Date
                 var cellvalue = colType == 1 ? this.stripHtml(val) : colType == 2 ? parseInt(this.stripHtml(val)) : 
@@ -1127,7 +1128,37 @@ class GKBSDynamicGrid {
             });
             aoa.push(rowData);
         });
+        // Add Total Row
+        const totalRow = visibleCols.map((col, index) => {
 
+            // Calculate total for Number and Decimal columns
+            if ((col.Total && col.TotalYN == "1") && (col.ColumnType == 2 || col.ColumnType == 3)) {
+
+                const total = dataToExport.reduce((sum, row) => {
+                    const val = this.stripHtml(row[col.field]);
+                    const num = parseFloat(val);
+
+                    return sum + (isNaN(num) ? 0 : num);
+                }, 0);
+
+                return createStyledCell(
+                    total,
+                    "FFF2CC",
+                    "000000",
+                    true
+                );
+            }
+
+            // Display TOTAL in the first column
+            if (index === 0) {
+                return createStyledCell("TOTAL", "FFF2CC", "000000", true);
+            }
+
+            return createStyledCell("", "FFF2CC", "000000", true);
+        });
+
+        // Add total row to Excel
+        aoa.push(totalRow);
         // 3. Create Workbook and Worksheet
         const ws = XLSX.utils.aoa_to_sheet(aoa);
         const wb = XLSX.utils.book_new();
@@ -1261,6 +1292,7 @@ class GKBSDynamicGrid {
 
         // 1. Get the Header Row
         // Use the current column order (which respects column reordering)
+        console.log("Tables cols", this.columns);
         const headers = this.columns.map(col => `"${col.header.replace(/"/g, '""')}"`);
         let csvContent = headers.join(',') + '\n';
 

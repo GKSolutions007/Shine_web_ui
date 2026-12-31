@@ -645,13 +645,13 @@ function showInfoSnackbar(message) {
     }, 3000);
 }
 function setDate(FieldID, Type) {
-    console.log(" FieldID ", FieldID);
+    //console.log(" FieldID ", FieldID);
     var FilterDates = localStorage.getItem("FilterDatelist");
     var DateDatas = JSON.parse(FilterDates);
     var DateFilterData = DateDatas.filter(fd => fd.ID == (Type == 6 || Type == 7 ? 3 : Type == 2 ? 2 : Type == 4 ? 4 : 1));//Current Date
     if (DateFilterData) {
         $.each(DateFilterData, function (i, items) {
-            console.log(" FieldID ", FieldID, DateFilterData);
+            //console.log(" FieldID ", FieldID, DateFilterData);
             $("#" + FieldID).attr("max", items.MaxDate.substring(0, 10));
             $("#" + FieldID).attr("min", items.MinDate.substring(0, 10));
             if (FieldID.includes("From")) {
@@ -854,9 +854,9 @@ document.addEventListener("keydown", function (event) {
 
         if (rows.length) {
             var row = rows.length === 1 ? rows.first() : rows.last();
-            console.log("focus row data",
-                row.find("input:enabled:visible, select:enabled, textarea:enabled"),
-                row.find("input:enabled:visible, select:enabled, textarea:enabled").first());
+            // console.log("focus row data",
+            //     row.find("input:enabled:visible, select:enabled, textarea:enabled"),
+            //     row.find("input:enabled:visible, select:enabled, textarea:enabled").first());
             row.find("input:enabled:visible, select:enabled, textarea:enabled")
                 .first()
                 .trigger("focus");

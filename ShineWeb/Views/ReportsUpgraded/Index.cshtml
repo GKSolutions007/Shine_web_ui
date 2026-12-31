@@ -786,6 +786,7 @@
     }
 </style>
 
+
 <body>
     <div id="RepLoadersnackbar" class="RepLoadersnackbar">
         <table>
@@ -1043,6 +1044,7 @@
     if (FID != 0) {
         $("#btnFilters,#btnGenerate,#btnExport,#dvAssign").show();
     }
+    var AllReportsMenus = [];
     getAllReports();
     function getAllReports() {
         $.ajax({
@@ -1075,7 +1077,8 @@
                         Children: childs
                     };
                 });
-                //console.log("Hierarchical JSON:", finalData);
+                console.log("Hierarchical JSON:", finalData);
+                AllReportsMenus = finalData;
                 document.getElementById('menuContainer').appendChild(createMenu(finalData));
 
             }
@@ -1095,17 +1098,19 @@
         if (lowerName == "master management") return 'fas fa-database';
         if (lowerName == "margin reports") return 'fa-chart-line';
         if (lowerName == "favourite") return 'fa-regular fa-star';
+        return hasChildren ? 'fa-folder' : 'fa-file-lines';
 
     }
-    function createMenu(data) {
-        const ul = document.createElement('ul');
-        data.forEach(item => {
+function createMenu(data) {
+    const ul = document.createElement('ul');
+    data.forEach(item => {
+       // console.log("item.ReportName item", item);
+
             const li = document.createElement('li');
             li.dataset.reportId = item.ReportID || "";
             li.dataset.menuName = item.ReportName;
 
-            const hasChildren = item.Children && item.Children.length > 0;
-
+        const hasChildren = item.Children && item.Children.length > 0;       
             // Toggle symbol
             const toggle = document.createElement('span');
             toggle.classList.add('toggle');
@@ -1115,10 +1120,7 @@
             // 🔹 Add Icon
             const icon = document.createElement('i');
             icon.className = 'fa-solid ' + getMenuIcon(item.ReportName, hasChildren);
-            icon.style.marginRight = hasChildren ? '8px' : '4px';
-            icon.style.width = hasChildren ? '16px' : '0px';
-            icon.style.textAlign = 'center';
-            icon.style.color = 'white';
+            icon.classList.add('rpt-icon');
             li.appendChild(icon);
 
             // Menu text
@@ -1129,9 +1131,12 @@
             if (!hasChildren) {
                 name.classList.remove('menu-name');
                 name.classList.add('submenu-name');
+                var ParentMenuName = AllReportsMenus.filter(rpt => rpt.ReportID == item.ParentId)[0].ReportName;
+                li.dataset.ParentMenuName = ParentMenuName;
+
             }
             li.appendChild(name);
-            document.getElementById('tabCD').className += " active";
+            document.getElementById('tabCD').classList.add("active");
             if (hasChildren)
             {
                 const childUl = createMenu(item.Children);
@@ -1148,6 +1153,7 @@
 
                     siblings.forEach(s => s.classList.add('collapsed'));
                     siblingToggles.forEach(t => t.textContent = '+');
+                    li.parentElement.querySelectorAll(':scope > li.open').forEach(o => o.classList.remove('open'));
                     // Reset icons of siblings to closed folder if they have children
                     siblingIcons.forEach((ic, idx) => {
                         const sibLi = li.parentElement.querySelectorAll(':scope > li')[idx];
@@ -1162,17 +1168,17 @@
                         toggle.textContent = '−';
                         // Update this icon to open folder or specific active icon
                         icon.className = 'fa-solid ' + getMenuIcon(item.ReportName, true);
-                        icon.style.color = '#007acc';
+                        li.classList.add('open');
                     } else {
                         toggle.textContent = '+';
-                        icon.style.color = '#555';
+                        li.classList.remove('open');
                     }
                 });
             }
             else {
                 li.addEventListener('click', function (e) {
                     e.stopPropagation();
-                    //console.log(li.dataset);
+                    console.log(li.dataset);
                     $("#Grid").html("");
                     $("#DetailGrid").html("");
                     FID = li.dataset.reportId;
@@ -1180,19 +1186,21 @@
                     GetData(1);
                     //ColumnDetails(2, FID, 1);
                     GetColumnSettingsData(2, FID, 1);
-                    $("#MainHeading,#RepMainHeading").html(li.dataset.menuName);
+                    var parmenu = li.dataset.ParentMenuName
+
+                    $("#MainHeading,#RepMainHeading").html(parmenu + " > " + li.dataset.menuName);
                     $("#txtFormName").val(li.dataset.menuName);
                     document.title = "Reports - " + li.dataset.menuName;
                     if (FID != 0) {
                         $("#btnFilters,#btnGenerate,#btnExport,#dvAssign").show();
                         openTabs(null, 'FilterDetails', 1);
-                        document.getElementById('tabfd').className += " active";
-                        document.getElementById('tabCD').className -= " active";
+                        document.getElementById('tabfd').classList.add("active");
+                        document.getElementById('tabCD').classList.remove("active");
                     }
 
                     // Highlight active leaf
-                    li.parentElement.querySelectorAll('li').forEach(l => l.style.backgroundColor = 'transparent');
-                    li.style.backgroundColor = 'dimgray';
+                    document.querySelectorAll('#menuContainer li.rpt-active').forEach(l => l.classList.remove('rpt-active'));
+                    li.classList.add('rpt-active');
                 });
             }
 
@@ -1242,7 +1250,276 @@
             }
         });
     }
-    var DirectReportID = 80;
+    // ---- Report search modal (UI only; opening a report reuses the existing leaf li click handler in menuContainer) ----
+    (function initReportSearchModal() {
+        var menuHost = document.getElementById('menuContainer');
+        if (!menuHost) return;
+
+        var uid = (typeof UID !== 'undefined') ? UID : '0';
+        var KEY_FAV = 'rptFavs_' + uid, KEY_RECENT = 'rptRecent_' + uid;
+        function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+        function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+
+        // ----- data (from AllReportsMenus built by getAllReports) -----
+        var all = [], serverFavIds = [];
+        function buildData() {
+            var flat = []; serverFavIds = [];
+            (function walk(items, parentName) {
+                (items || []).forEach(function (it) {
+                    if (it.Children && it.Children.length > 0) walk(it.Children, it.ReportName);
+                    else if (parentName) flat.push({ id: String(it.ReportID), name: it.ReportName || '', parent: parentName });
+                });
+            })(AllReportsMenus, null);
+            var elsewhere = {};
+            flat.forEach(function (r) { if (r.parent !== 'Favourite') elsewhere[r.id] = true; });
+            all = flat.filter(function (r) {
+                if (r.parent !== 'Favourite') return true;
+                serverFavIds.push(r.id);
+                return !elsewhere[r.id]; // reports already listed in their own category appear once
+            });
+        }
+        buildData();
+
+        var favs = load(KEY_FAV);
+        if (!Array.isArray(favs)) { favs = serverFavIds.slice(); save(KEY_FAV, favs); }
+        favs = favs.map(String);
+        var recent = (load(KEY_RECENT) || []).map(String);
+        var category = 'All', rows = [], activeIdx = 0;
+
+        // ----- sidebar trigger -----
+        // use the button placed in _LayoutReport.cshtml; create one above the list only if it is missing
+        var trigger = document.querySelector('.rpt-search');
+        if (!trigger) {
+            trigger = document.createElement('div');
+            trigger.className = 'rpt-search';
+            trigger.tabIndex = 0;
+            trigger.setAttribute('role', 'button');
+            trigger.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i><span>Search reports...</span><kbd>F3</kbd><kbd>Ctrl K</kbd>';
+            menuHost.parentNode.insertBefore(trigger, menuHost);
+        }
+
+        // ----- modal -----
+        var ov = document.createElement('div');
+        ov.className = 'rp-overlay';
+        ov.innerHTML =
+            '<div class="rp-dialog" role="dialog" aria-modal="true" aria-label="Search reports">' +
+            '<div class="rp-head"><div class="rp-inputrow">' +
+            '<i class="fa-solid fa-magnifying-glass rp-mag"></i>' +
+            '<input type="text" autocomplete="off" placeholder="Search reports..." aria-label="Search reports" />' +
+            '<i class="fa-solid fa-circle-xmark rp-clear" title="Clear"></i>' +
+            '<span class="rp-kbd">F3</span><span class="rp-kbd">Ctrl + K</span>' +
+            '<i class="fa-solid fa-xmark rp-close" title="Close (Esc)"></i></div></div>' +
+            '<div class="rp-chips"></div>' +
+            '<div class="rp-list"></div>' +
+            '<div class="rp-foot"><span><kbd>&uarr;</kbd><kbd>&darr;</kbd>navigate</span>' +
+            '<span><kbd>&crarr;</kbd>open</span><span><kbd>Esc</kbd>close</span>' +
+            '<span class="rp-count"></span></div></div>';
+        document.body.appendChild(ov);
+
+        var input = ov.querySelector('input'), chipsEl = ov.querySelector('.rp-chips'),
+            listEl = ov.querySelector('.rp-list'), countEl = ov.querySelector('.rp-count'),
+            clearBtn = ov.querySelector('.rp-clear'), kbdHint = ov.querySelector('.rp-kbd');
+
+        function matches(r, q) {
+            return !q || r.name.toLowerCase().indexOf(q) > -1 || r.parent.toLowerCase().indexOf(q) > -1;
+        }
+        function inCategory(r) {
+            if (category === 'All') return true;
+            if (category === 'Favourite') return favs.indexOf(r.id) > -1;
+            return r.parent === category;
+        }
+
+        function buildChips(q) {
+            chipsEl.innerHTML = '';
+            var base = all.filter(function (r) { return matches(r, q); });
+            function add(label, count, icon) {
+                var b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'rp-chip' + (label === category ? ' active' : '');
+                if (icon) { var i = document.createElement('i'); i.className = icon; b.appendChild(i); }
+                b.appendChild(document.createTextNode(label));
+                var n = document.createElement('span');
+                n.className = 'rp-n';
+                n.textContent = count;
+                b.appendChild(n);
+                b.addEventListener('click', function () { category = label; render(); input.focus(); });
+                chipsEl.appendChild(b);
+            }
+            add('All', base.length);
+            add('Favourite', base.filter(function (r) { return favs.indexOf(r.id) > -1; }).length, 'fa-solid fa-star');
+            AllReportsMenus.forEach(function (p) {
+                if (!p.ReportName || p.ReportName === 'Favourite') return;
+                add(p.ReportName, base.filter(function (r) { return r.parent === p.ReportName; }).length);
+            });
+        }
+
+        function appendHighlighted(el, text, q) {
+            var i = q ? text.toLowerCase().indexOf(q) : -1;
+            if (i < 0) { el.appendChild(document.createTextNode(text)); return; }
+            el.appendChild(document.createTextNode(text.substring(0, i)));
+            var m = document.createElement('mark');
+            m.textContent = text.substring(i, i + q.length);
+            el.appendChild(m);
+            el.appendChild(document.createTextNode(text.substring(i + q.length)));
+        }
+
+        function addSection(title) {
+            var s = document.createElement('div');
+            s.className = 'rp-section';
+            s.textContent = title;
+            listEl.appendChild(s);
+        }
+
+        function addRow(r, q, idx) {
+            var row = document.createElement('div');
+            row.className = 'rp-row';
+            row.style.animationDelay = Math.min(idx, 10) * 15 + 'ms';
+            var ic = document.createElement('div');
+            ic.className = 'rp-ico';
+            ic.innerHTML = '<i class="fa-solid ' + getMenuIcon(r.parent, false) + '"></i>';
+            var tx = document.createElement('div');
+            tx.className = 'rp-txt';
+            var nm = document.createElement('span');
+            nm.className = 'rp-name';
+            nm.title = r.name;
+            appendHighlighted(nm, r.name, q);
+            var sb = document.createElement('span');
+            sb.className = 'rp-sub';
+            sb.textContent = r.parent;
+            tx.appendChild(nm); tx.appendChild(sb);
+            var en = document.createElement('span');
+            en.className = 'rp-enter';
+            en.innerHTML = 'Enter &crarr;';
+            var st = document.createElement('i');
+            st.className = (favs.indexOf(r.id) > -1 ? 'fa-solid on ' : 'fa-regular ') + 'fa-star rp-star';
+            st.title = 'Add / remove favourite';
+            st.addEventListener('click', function (e) {
+                e.stopPropagation();
+                var p = favs.indexOf(r.id);
+                if (p > -1) favs.splice(p, 1); else favs.push(r.id);
+                save(KEY_FAV, favs);
+                var top = listEl.scrollTop, keepId = r.id;
+                render();
+                var k = rows.map(function (x) { return x.id; }).indexOf(keepId);
+                setActive(k > -1 ? k : activeIdx, true);
+                listEl.scrollTop = top;
+            });
+            row.appendChild(ic); row.appendChild(tx); row.appendChild(en); row.appendChild(st);
+            var pos = rows.length;
+            row.addEventListener('mousemove', function () { if (activeIdx !== pos) setActive(pos, true); });
+            row.addEventListener('click', function (e) { openReport(r); });
+            listEl.appendChild(row);
+            rows.push({ el: row, rpt: r, id: r.id });
+        }
+
+        function render() {
+            var q = input.value.trim().toLowerCase();
+            clearBtn.style.display = q ? 'block' : 'none';
+            kbdHint.style.display = q ? 'none' : '';
+            buildChips(q);
+            listEl.innerHTML = '';
+            rows = [];
+            var list = all.filter(function (r) { return inCategory(r) && matches(r, q); });
+            countEl.textContent = list.length + ' results';
+            if (list.length === 0) {
+                listEl.innerHTML = '<div class="rp-empty"><i class="fa-regular fa-face-frown"></i>No reports found</div>';
+                return;
+            }
+            var n = 0;
+            if (category === 'Favourite') {
+                addSection('Favourite');
+                list.forEach(function (r) { addRow(r, q, n++); });
+            } else {
+                if (!q && category === 'All') {
+                    var rec = recent.map(function (id) {
+                        return list.filter(function (m) { return m.id === id; })[0];
+                    }).filter(Boolean);
+                    if (rec.length) { addSection('Recent'); rec.forEach(function (r) { addRow(r, q, n++); }); }
+                }
+                var cats = [];
+                list.forEach(function (r) { if (cats.indexOf(r.parent) < 0) cats.push(r.parent); });
+                cats.forEach(function (c) {
+                    addSection(c);
+                    list.filter(function (r) { return r.parent === c; }).forEach(function (r) { addRow(r, q, n++); });
+                });
+            }
+            setActive(0, true);
+        }
+
+        function setActive(n, noScroll) {
+            if (!rows.length) return;
+            activeIdx = (n + rows.length) % rows.length;
+            rows.forEach(function (r, i) { r.el.classList.toggle('active', i === activeIdx); });
+            if (!noScroll) rows[activeIdx].el.scrollIntoView({ block: 'nearest' });
+        }
+
+        function openPalette() {
+            buildData(); // always reflect the current AllReportsMenus
+            category = 'All';
+            input.value = '';
+            render();
+            ov.classList.add('show');
+            input.focus();
+        }
+        function closePalette() { ov.classList.remove('show'); }
+
+        function openReport(r) {
+            var target = null, fallback = null;
+            menuHost.querySelectorAll('li[data-report-id="' + r.id + '"]').forEach(function (l) {
+                if (l.querySelector(':scope > ul')) return;
+                fallback = l;
+                if (l.dataset.ParentMenuName === r.parent) target = l;
+            });
+            target = target || fallback;
+            if (!target) return;
+            closePalette();
+            // expand the parent category in the list using its existing click handler
+            var chain = [];
+            var p = target.parentElement && target.parentElement.closest('li');
+            while (p) { chain.unshift(p); p = p.parentElement && p.parentElement.closest('li'); }
+            chain.forEach(function (a) {
+                var u = a.querySelector(':scope > ul');
+                if (u && u.classList.contains('collapsed')) a.click();
+            });
+            target.click(); // existing handler: loads parameters
+        }
+
+        // remember recently opened reports (any click on a report in menuContainer)
+        menuHost.addEventListener('click', function (e) {
+            var li = e.target.closest && e.target.closest('li');
+            if (!li || li.querySelector(':scope > ul') || !li.dataset.reportId) return;
+            var id = String(li.dataset.reportId);
+            recent = [id].concat(recent.filter(function (x) { return x !== id; })).slice(0, 5);
+            save(KEY_RECENT, recent);
+        }, true);
+
+        // ----- events -----
+        trigger.addEventListener('click', openPalette);
+        trigger.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPalette(); } });
+        ov.addEventListener('mousedown', function (e) { if (e.target === ov) closePalette(); });
+        ov.querySelector('.rp-close').addEventListener('click', closePalette);
+        clearBtn.addEventListener('click', function () { input.value = ''; render(); input.focus(); });
+        input.addEventListener('input', render);
+        chipsEl.addEventListener('wheel', function (e) {
+            if (e.deltaY && chipsEl.scrollWidth > chipsEl.clientWidth) { chipsEl.scrollLeft += e.deltaY; e.preventDefault(); }
+        }, { passive: false });
+        ov.addEventListener('keydown', function (e) {
+            if (e.key === 'ArrowDown') { e.preventDefault(); setActive(activeIdx + 1); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(activeIdx - 1); }
+            else if (e.key === 'Enter' && e.target === input) { e.preventDefault(); if (rows[activeIdx]) openReport(rows[activeIdx].rpt); }
+            else if (e.key === 'Escape') {
+                if (input.value) { input.value = ''; render(); } else closePalette();
+            }
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'F3' || (e.ctrlKey && (e.key === 'k' || e.key === 'K'))) {
+                e.preventDefault();
+                if (ov.classList.contains('show')) { input.focus(); input.select(); } else openPalette();
+            }
+        });
+    })();
+
+var DirectReportID = 80;
     var DirectReportName = "Cheque In Hand";
     var nTypeID = 1;
         var grid;
@@ -1539,7 +1816,7 @@
     }
 
     $("#btnScript").click(function () {
-        location.href = Aurl + 'reportscript/get?ReportID=' + FID + "&ReportName=" + $("#MainHeading").text();
+        location.href = Aurl + 'reportscript/get?ReportID=' + FID + "&ReportName=" + $("#txtFormName").val();
     });
     function GetData(nMode) {
         if (FID != 0) {
@@ -1598,7 +1875,7 @@
                                     ParVal = '<input isMandatory =' + IsMand +' type="text" class="form-control" name="text' + items.AutolistName + '" id="txt' + (items.AutolistName + i) + '" value ="' + items.AutolistName + '" />';
                                 }
                                 Table.row.add([
-                                    '<label style="color:var(--menucolor)" id="lblparamName' + i + '"><b>' + items.ParameterName + '</b>' + (IsMand == 1 ? ' <label style="color:red"> * </label>' : '') + '</label>',
+                                    '<label style="color:black" id="lblparamName' + i + '"><b>' + items.ParameterName + '</b>' + (IsMand == 1 ? ' <label style="color:red"> * </label>' : '') + '</label>',
                                     ParVal
                                 ]).draw(false);
                             });
@@ -1849,7 +2126,7 @@ $('#btnPopupGenerate,#btnGenerate').on("click", function () {
         if (data.length === 0) {
             return; // No data to display
         }
-        var Reporthd = $("#MainHeading").text();
+        var Reporthd = $("#txtFormName").val();
         var nHeight = Frames == 1 ? "400px" : "270px";
         //console.log("columnsettings ", columnsettings);
         var currentSearchValue = '';
@@ -2061,7 +2338,7 @@ $('#btnPopupGenerate,#btnGenerate').on("click", function () {
                 Excelfilter.push(lst);
             }
         });
-        var Reporthd = $("#MainHeading").text();
+        var Reporthd = $("#txtFormName").val();
         Detailsgrid = new GKBSDynamicGrid('#DetailGrid', detailcolumnsettings, data, {
             enablePagination: true,
             pageSize: ItemsperPage,
@@ -2148,7 +2425,7 @@ $('#btnPopupGenerate,#btnGenerate').on("click", function () {
             );
         }
         console.log("columns" ,columns);
-        var Reporthd = $("#MainHeading").text();
+        var Reporthd = $("#txtFormName").val();
         var nHeight = Frames == 1 ? "425px" : "200px";
         i
         for (var i = 0; i < columns.length; i++) {
@@ -2662,7 +2939,7 @@ $('#btnPopupGenerate,#btnGenerate').on("click", function () {
                 ToEmails: mailExportRecipients,
                 FileName: filename,
                 FileBase64: b64,
-                ReportName: $("#MainHeading").text(),
+                ReportName: $("#txtFormName").val(),
                 Addinmaster: naddinmaster,
                 UserID: UID
             }),
@@ -2739,7 +3016,7 @@ $('#btnPopupGenerate,#btnGenerate').on("click", function () {
 
     // Export Footer/Detail Grid Only (All Records)
     function exportFooterOnly(fitersdata) {
-        var ReportName = $("#MainHeading").text();
+        var ReportName = $("#txtFormName").val();
         //console.log('Exporting Footer Only');
         detailrows = Detailsgrid.getAllRowData();
 
@@ -2756,8 +3033,8 @@ $('#btnPopupGenerate,#btnGenerate').on("click", function () {
         }
 
         try {
-            var footerColumns = detailcolumnsettings.filter(col => col.field);
-
+            var footerColumns = detailcolumnsettings.filter(col => col.field && col.visible == true);
+            console.log("detailcolumnsettings", detailcolumnsettings, "footerColumns", footerColumns);
             // Colors
             var METADATA_BG = "E0F2F1"; // Light Teal
             var HEADER_BG = "1A237E";   // Navy
@@ -2810,6 +3087,37 @@ $('#btnPopupGenerate,#btnGenerate').on("click", function () {
                 var rowValues = footerColumns.map(col => row[col.field] ?? '');
                 sheetData.push(rowValues);
             });
+            // Add Total Row
+            const totalRow = footerColumns.map((col, index) => {
+                console.log("footerColumns", footerColumns);
+                // Calculate total for Number and Decimal columns
+                if ((col.Total && col.TotalYN == "1") && (col.ColumnType == 2 || col.ColumnType == 3)) {
+
+                    const total = detailrows.reduce((sum, row) => {
+                        const val = stripHtml(row[col.field]);
+                        const num = parseFloat(val);
+
+                        return (sum + (isNaN(num) ? 0 : num));
+                    }, 0);
+
+                    return createStyledCell(
+                        total,
+                        "FFF2CC",
+                        "000000",
+                        true
+                    );
+                }
+
+                // Display TOTAL in the first column
+                if (index === 0) {
+                    return createStyledCell("TOTAL", "FFF2CC", "000000", true);
+                }
+
+                return createStyledCell("", "FFF2CC", "000000", true);
+            });
+
+            // Add total row to Excel
+            sheetData.push(totalRow);
 
             var ws = XLSX.utils.aoa_to_sheet(sheetData);
             var wb = XLSX.utils.book_new();
@@ -2840,12 +3148,18 @@ $('#btnPopupGenerate,#btnGenerate').on("click", function () {
         } catch (error) {
             console.error('Export error:', error);
             alert('Export failed: ' + error.message);
-        }
     }
-
+}
+// Helper to strip HTML tags for export and tooltips
+    function stripHtml(html) {
+        if (typeof html !== 'string') return html;
+        const tmp = document.createElement("DIV");
+        tmp.innerHTML = html;
+        return tmp.textContent || tmp.innerText || "";
+    }
     // Export Header and Footer in Separate Sheets
     function exportHeaderFooterSeparate(gridInstance, fitersdata) {
-        var ReportName = $("#MainHeading").text();
+        var ReportName = $("#txtFormName").val();
         //console.log('Exporting Header & Footer (Separate Sheets)');
 
         try {
@@ -2868,7 +3182,7 @@ $('#btnPopupGenerate,#btnGenerate').on("click", function () {
             // Get all footer data (all customer records)
             var allFooterData = compdata;// detailrows || [];
 
-            var footerColumns = detailcolumnsettings.filter(col => col.field);
+            var footerColumns = detailcolumnsettings.filter(col => col.field && col.visible == true);
 
             if (headerData.length > 0) {
                 var hidecolumns = columnsettings.filter(cl => cl.visible == false);
@@ -2969,6 +3283,37 @@ $('#btnPopupGenerate,#btnGenerate').on("click", function () {
                 });
                 headerSheetData.push(rowValues);
             });
+            // Add Total Row
+            var totalRow = headerColumns.map((col, index) => {
+                console.log("footerColumns", footerColumns);
+                // Calculate total for Number and Decimal columns
+                if ((col.Total && col.TotalYN == "1") && (col.ColumnType == 2 || col.ColumnType == 3)) {
+
+                    const total = headerData.reduce((sum, row) => {
+                        const val = stripHtml(row[col.field]);
+                        const num = parseFloat(val);
+
+                        return (sum + (isNaN(num) ? 0 : num));
+                    }, 0);
+
+                    return createStyledCell(
+                        total,
+                        "FFF2CC",
+                        "000000",
+                        true
+                    );
+                }
+
+                // Display TOTAL in the first column
+                if (index === 0) {
+                    return createStyledCell("TOTAL", "FFF2CC", "000000", true);
+                }
+
+                return createStyledCell("", "FFF2CC", "000000", true);
+            });
+            // Add total row to Excel
+            headerSheetData.push(totalRow);
+
 
             var wsHeader = XLSX.utils.aoa_to_sheet(headerSheetData);
 
@@ -2997,7 +3342,36 @@ $('#btnPopupGenerate,#btnGenerate').on("click", function () {
                 var rowValues = footerColumns.map(col => row[col.field] ?? '');
                 footerSheetData.push(rowValues);
             });
+            // Add Total Row
+            totalRow = footerColumns.map((col, index) => {
+                console.log("footerColumns", footerColumns);
+                // Calculate total for Number and Decimal columns
+                if ((col.Total && col.TotalYN == "1") && (col.ColumnType == 2 || col.ColumnType == 3)) {
 
+                    const total = flatArray.reduce((sum, row) => {
+                        const val = stripHtml(row[col.field]);
+                        const num = parseFloat(val);
+
+                        return (sum + (isNaN(num) ? 0 : num));
+                    }, 0);
+
+                    return createStyledCell(
+                        total,
+                        "FFF2CC",
+                        "000000",
+                        true
+                    );
+                }
+
+                // Display TOTAL in the first column
+                if (index === 0) {
+                    return createStyledCell("TOTAL", "FFF2CC", "000000", true);
+                }
+
+                return createStyledCell("", "FFF2CC", "000000", true);
+            });
+            // Add total row to Excel
+            footerSheetData.push(totalRow);
             var wsFooter = XLSX.utils.aoa_to_sheet(footerSheetData);
 
             // Add autofilter to footer sheet
@@ -3031,7 +3405,7 @@ $('#btnPopupGenerate,#btnGenerate').on("click", function () {
 
     // Export Header and Footer Combined in Single Sheet
     function exportHeaderFooterCombined(gridInstance, fitersdata) {
-        var ReportName = $("#MainHeading").text();
+        var ReportName = $("#txtFormName").val();
         //console.log('Exporting Header & Footer (Combined)');
 
         try {
@@ -3043,7 +3417,7 @@ $('#btnPopupGenerate,#btnGenerate').on("click", function () {
             );
 
             // Get footer columns
-            var footerColumns = detailcolumnsettings.filter(col => col.field);
+            var footerColumns = detailcolumnsettings.filter(col => col.field && col.visible == true);
 
 
             // Colors from gridui.js
@@ -3362,7 +3736,7 @@ $('#btnPopupGenerate,#btnGenerate').on("click", function () {
     // ========== PRINT IMPLEMENTATION ==========
 
     function printHeaderOnly(gridInstance, fitersdata) {
-        var ReportName = $("#MainHeading").text();
+        var ReportName = $("#txtFormName").val();
         //console.log('Printing Header Only');
         var data = gridInstance.getCurrentData();
         var cols = gridInstance.columns.filter(c => !c.specialColumn && c.visible && c.field);
@@ -3373,7 +3747,7 @@ $('#btnPopupGenerate,#btnGenerate').on("click", function () {
     }
 
     function printFooterOnly(fitersdata) {
-        var ReportName = $("#MainHeading").text();
+        var ReportName = $("#txtFormName").val();
         //console.log('Printing Footer Only');
         if (!Detailsgrid) {
             alert('Detail grid not available');
@@ -3389,7 +3763,7 @@ $('#btnPopupGenerate,#btnGenerate').on("click", function () {
 
     function printHeaderFooterCombined(gridInstance, fitersdata) {
         //console.log('Printing Combined');
-        var ReportName = $("#MainHeading").text();
+        var ReportName = $("#txtFormName").val();
         var headerData = gridInstance.getCurrentData();
         var headerCols = gridInstance.columns.filter(c => !c.specialColumn && c.PrintYN && c.field);
         var footerCols = detailcolumnsettings.filter(c => c.field && c.PrintYN);
@@ -3744,7 +4118,7 @@ $('#btnPopupGenerate,#btnGenerate').on("click", function () {
         GetData(1);
         //ColumnDetails(2, FID, 1);
         GetColumnSettingsData(2, FID, 1);
-        $("#MainHeading,#RepMainHeading").html(DirectReportName);
+        $("#txtFormName,#RepMainHeading").html(DirectReportName);
         $("#txtFormName").val(DirectReportName);
         if (FID != 0) {
             $("#btnFilters,#btnGenerate,#btnExport,#dvAssign").show();
