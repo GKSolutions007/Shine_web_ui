@@ -3048,7 +3048,7 @@
     <!--Mail or Mobile no poup when Printing-->
     <div class="modal fade" id="myPrintMailorMob" tabindex="-1" aria-hidden="true" data-bs-backdrop="static"
          data-bs-keyboard="false" style="z-index:10000 !important">
-        <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-dialog modal-md">
             <div class="modal-content">
                 <!-- Modal Header -->
                 <div class="modal-header">
@@ -3063,24 +3063,34 @@
                     <input hidden id="txtPrintMailorMobID" />
                     <input hidden id="txtPrintMailorMobConfigID" />
                     <input hidden id="txtPrintMailorMobCopies" />
-                    
+
                     <div class="mt-2 dvpemEmail">
                         <!-- Email Field -->
                         <label style="font-size: 14px; font-weight: 600">Email Address <code>*</code></label>
-                        <input type="email"
-                               id="txtPrintNewEmailID"
-                               class="form-control"
-                               style="font-size:14px !important"
-                               autocomplete="off">
-                    </div>
-                    <div class="mt-2 d-none">
-
-                        <div class="form-check form-switch fs-3">
-                            <input name="printormobdata" class="form-check-input" type="checkbox" role="switch" id="chkPrintMailupdateinmaster" style="cursor:pointer;">
-                            <label for="printormobdata" style="font-size:12px !important">Add in Master(if not)</label>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text"><i class="bi bi-at"></i></span>
+                            <input type="email"
+                                   id="txtPrintNewEmailID"
+                                   class="form-control"
+                                   style="font-size:14px !important"
+                                   placeholder="Enter email, press Enter to add"
+                                   autocomplete="off">
+                            <button type="button" class="btn btn-add-style" id="btnPrintAddMail"><i class="bi bi-plus-lg"></i> Add</button>
                         </div>
-                    </div>
-
+                        <div id="printMailError" class="text-danger" style="display:none;font-size:11px;"></div>
+                        <div style="max-height:150px;overflow:auto;margin-top:8px;border:1px solid #e9ecef;border-radius:8px;">
+                            <table id="tblPrintMailIds" style="width:100%;border-collapse:collapse;font-size:14px;">
+                                <thead><tr style="background:#f8f9fa;color:#6c757d;font-size:11px;"><th style="width:34px;padding:5px 8px;">#</th><th style="padding:5px 8px;">Recipients</th><th style="width:34px;"></th></tr></thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                        <div class="d-flex justify-content-end">
+                            <div class="form-check form-switch fs-3">
+                                <input name="printormobdata" class="form-check-input" type="checkbox" checked role="switch" id="chkPrintMailupdateinmaster" style="cursor:pointer;">
+                                <label for="chkPrintMailupdateinmaster" style="font-size:12px !important">Add in Master(if not)</label>
+                            </div>
+                        </div>
+                    </div>                                  
                     <!-- Mobile No Field -->
                     <div class="mt-2 dvpemMobile">
                         <label style="font-size: 14px; font-weight: 600">Mobile No <code>*</code></label>
@@ -3633,6 +3643,57 @@ var Shortcutkeysformname = '';
     });
 
 var modalEmailorMobPopup = new bootstrap.Modal(document.getElementById('myPrintMailorMob'));//document.getElementById("myInvoiceCollectionModal");
+
+    // ---- Multiple email list (dvpemEmail) ----
+    var printMailIdList = [];
+    function validatePrintMailIds(text) {
+        var ids = (text || '').split(/[,;]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+        var re = /^[^\x40\s,;]+\x40[^\x40\s,;]+\.[^\x40\s,;]+$/; 
+        if (ids.length === 0) return { ok: false, msg: 'Enter at least one email address.' };
+        for (var i = 0; i < ids.length; i++) {
+            if (!re.test(ids[i])) return { ok: false, msg: 'Invalid email address: ' + ids[i] };
+        }
+        return { ok: true, ids: ids };
+    }
+    function renderPrintMailTable() {
+        var $tb = $('#tblPrintMailIds tbody').empty();
+        if (printMailIdList.length === 0) {
+            $tb.append('<tr><td colspan="3" style="text-align:center;color:#adb5bd;padding:10px 0;">No email added</td></tr>');
+            return;
+        }
+        $.each(printMailIdList, function (i, id) {
+            var $del = $('<button type="button" title="Remove" style="border:0;background:transparent;color:#dc3545;cursor:pointer;"><i class="bi bi-trash"></i></button>')
+                .on('click', function () { printMailIdList.splice(i, 1); renderPrintMailTable(); });
+            $tb.append($('<tr style="border-top:1px solid #f1f3f5;">')
+                .append($('<td style="padding:5px 8px;">').text(i + 1))
+                .append($('<td style="padding:5px 8px;">').text(id))
+                .append($('<td style="text-align:center;">').append($del)));
+        });
+    }
+    function addPrintMailId() {
+        var v = validatePrintMailIds($('#txtPrintNewEmailID').val());
+        if (!v.ok) { $('#printMailError').text(v.msg).show(); return; }
+        var dup = [];
+        $.each(v.ids, function (i, id) {
+            var exists = printMailIdList.some(function (m) { return m.toLowerCase() === id.toLowerCase(); });
+            if (exists) dup.push(id); else printMailIdList.push(id);
+        });
+        $('#txtPrintNewEmailID').val('').focus();
+        if (dup.length) $('#printMailError').text('Already added: ' + dup.join(', ')).show();
+        else $('#printMailError').hide();
+        renderPrintMailTable();
+    }
+    $('#btnPrintAddMail').on('click', addPrintMailId);
+    $('#txtPrintNewEmailID').on('keydown', function (e) {
+        if (e.key === 'Enter' && $('.ui-autocomplete:visible').length === 0) { e.preventDefault(); $("#btnPrintAddMail").focus(); }
+    });
+    // Reset the list each time the popup opens
+    $('#myPrintMailorMob').on('show.bs.modal', function () {
+        printMailIdList = [];
+        $('#printMailError').hide();
+        renderPrintMailTable();
+    });
+    renderPrintMailTable();
     $('#btnPrintEmailMobNoClose,#closeprintemailmobnopopup').click(function (e) {
         modalEmailorMobPopup.hide();
     });
@@ -3640,13 +3701,22 @@ var modalEmailorMobPopup = new bootstrap.Modal(document.getElementById('myPrintM
         var printormobtriggtype = $('#txtPrintMailorMobType').val();
         if (printormobtriggtype == 1)//Email validation
         {
-            var isvalid = EmailValidation($('#txtPrintNewEmailID'), "dvPrintNewEmailID", true);
+            // Add any address still typed in the box, then validate the table list
+            if ($.trim($('#txtPrintNewEmailID').val()) !== '') {
+                addPrintMailId();
+                if ($.trim($('#txtPrintNewEmailID').val()) !== '') return; // invalid text left in box
+            }
+            if (printMailIdList.length === 0) {
+                $('#printMailError').text('Add at least one email address.').show();
+                return;
+            }
+            var isvalid = true;
             if (isvalid) {
                 var ID = $("#txtPrintMailorMobID").val();
                 var strTransID =$("#txtPrintMailorMobTransID").val();
                 var nConfigID =$("#txtPrintMailorMobConfigID").val();
                 var strcopy = $("#txtPrintMailorMobCopies").val();
-                var strdirectemail = $("#txtPrintNewEmailID").val();
+                var strdirectemail = printMailIdList.join(','); // all table mails merged with comma
                 EmailDocument(ID, strTransID, nConfigID, strdirectemail);
             }
         }
@@ -5842,7 +5912,7 @@ document.addEventListener('wheel', function(e) {
                                 $("#hdPrintorMob").html("Customer Email Details");
                                 $(".dvpemMobile").hide();
                                 $(".dvpemEmail").show();
-                                $("#txtPrintNewEmailID").focus();
+                                //$("#txtPrintNewEmailID").focus();
                                 $("#txtPrintMailorMobType").val(1);
 
                                 $("#txtPrintMailorMobID").val(ID);
@@ -5850,8 +5920,14 @@ document.addEventListener('wheel', function(e) {
                                 $("#txtPrintMailorMobConfigID").val(nConfigID);
                                 $("#txtPrintMailorMobCopies").val(strcopy);
                                 $("#txtPrintNewEmailID").val(items.ID);
-                                
+                                //$("#txtPrintNewEmailID").val("");
                                 BindEmailsforPrint();
+                                
+                                setTimeout(() => {
+                                    if (items.ID != "")
+                                        addPrintMailId();
+                                    $("#btnPrintEmailMobNoTrigger").focus();
+                                }, 300);
                             }
                         });
                     }

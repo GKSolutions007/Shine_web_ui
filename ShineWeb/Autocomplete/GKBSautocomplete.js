@@ -31,7 +31,7 @@ function PaginatedAutocomplete(options) {
     $input.css("background-color", "var(--AutocompleteFieldBG)");
     var $GKBSdropdown = $([
         '<div class="gkbsautocomplete" id="' + dropId + '" style="',
-        'display:none;position:fixed;z-index:99999;',   /* ← fixed, not absolute */
+        'display:none;position:fixed;z-index: z-index: 100001 !important;',   /* ← fixed, not absolute */
         'background-color:var(--dynamic-bg);border:1px solid #ccc;',
         'border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,.2);',
         'min-width:300px;width:350px;',                                  /* set a sensible fixed width */
@@ -239,6 +239,11 @@ function PaginatedAutocomplete(options) {
         state.filtered = query
             ? fullData.filter(function (d) {
                 var q = query.toLowerCase();
+                // console.log("AL field ID ", inputId, "Text ", q);
+                // if (inputId == "txtPrintNewEmailID") {
+                //     var lastValue = q.split(',').filter(x => x.trim() !== "").pop()?.trim() || q.trim();
+                //     q = lastValue;
+                // }
                 if (autolistfilterwith) {//StartWith
                     //return (d.label && d.label.toLowerCase().indexOf(q) == 0) ||
                     //    (d.code && d.code.toLowerCase().indexOf(q) == 0);
